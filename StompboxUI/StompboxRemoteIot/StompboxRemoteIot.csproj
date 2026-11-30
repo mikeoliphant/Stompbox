@@ -4,6 +4,7 @@
 		<OutputType>Exe</OutputType>
 		<TargetFramework>net10.0</TargetFramework>
 		<Nullable>enable</Nullable>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -12,15 +13,20 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\StompboxClient\StompboxRemoteClient\StompboxRemoteClient.csproj" />
+		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.Skia\UILayout.Skia.csproj" />
+		<ProjectReference Include="..\StompboxClient\StompboxRemoteClient\StompboxRemoteClient.csproj" />
 	</ItemGroup>
 
-	<Import Project="..\..\Dependencies\UILayout\UILayout\UILayout.projitems" Label="Shared" />
-
-	<Import Project="..\..\Dependencies\UILayout\UILayout.DefaultTextures\UILayout.DefaultTextures.projitems" Label="Shared" />
+	<!-- The images: UILayout's and Stompbox's, rendered into one set of sheets embedded here (StompboxLayout sets
+	     Layout.ImageAssembly) -->
+	<PropertyGroup>
+		<ImageSheetIncludeReferences>true</ImageSheetIncludeReferences>
+	</PropertyGroup>
+	<ItemGroup>
+		<ImageSetProject Include="..\StompboxImages\StompboxImages.csproj" />
+	</ItemGroup>
+	<Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.ImageSheetProcessor\ImageSheets.targets" />
 
 	<Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
-
-	<Import Project="..\..\Dependencies\UILayout\UILayout.Skia\UILayout.Skia.projitems" Label="Shared" />
 
 </Project>

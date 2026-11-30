@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 using UILayout;
 
 namespace Stompbox
@@ -17,6 +17,35 @@ namespace Stompbox
     {
         public static EStompboxInterfaceType InterfaceType { get; set; } = EStompboxInterfaceType.DAW;
 
+        /// <summary>
+        /// Called each frame by the layout, before it draws: rebuilds the interface when the client has a new program
+        /// (<see cref="UpdateUI"/>), then brings status displays up to date (<see cref="UpdateStatus"/>) and fades the
+        /// parameter value displays.
+        /// </summary>
+        public void UpdateInterface()
+        {
+            if (StompboxClient.Instance.NeedUIReload)
+            {
+                UpdateUI();
+
+                StompboxClient.Instance.NeedUIReload = false;
+            }
+
+            UpdateStatus();
+
+            ParameterValueDisplay.UpdateShown();
+        }
+
+        /// <summary>Rebuilds the interface from the client's current program.</summary>
+        protected virtual void UpdateUI()
+        {
+        }
+
+        /// <summary>Brings status displays (DSP load, for example) up to date.</summary>
+        protected virtual void UpdateStatus()
+        {
+        }
+
         protected void DoSavePresetAs()
         {
             Layout.Current.ShowTextInputPopup("File Name:", null, delegate (string presetName)
@@ -26,6 +55,36 @@ namespace Stompbox
                     StompboxClient.Instance.SavePresetAs(presetName);
                 }
             });
+        }
+
+        /// <summary>The client's presets in a drop-down, with the current one selected (or none).</summary>
+        protected static void SetPresets(DropDown<int> dropDown)
+        {
+            dropDown.SetItems(StompboxClient.Instance.PresetNames.Select((name, index) => (name, index)), StompboxClient.Instance.CurrentPresetIndex);
+        }
+
+        /// <summary>The DSP load (maximum and minimum, from 0 to 1) as percentages: "12.3%/4.5%".</summary>
+        protected static void UpdateDSPLoad(StringBuilderTextBlock text, float maxDSPLoad, float minDSPLoad)
+        {
+            StringBuilder builder = text.StringBuilder;
+
+            builder.Clear();
+
+            AppendPercent(builder, maxDSPLoad);
+            builder.Append('/');
+            AppendPercent(builder, minDSPLoad);
+        }
+
+        static void AppendPercent(StringBuilder builder, float load)
+        {
+            load *= 100;
+
+            int whole = (int)load;
+
+            builder.AppendNumber(whole);
+            builder.Append('.');
+            builder.AppendNumber((int)Math.Round((load - (float)whole) * 10));
+            builder.Append('%');
         }
 
         public static InterfaceBase GetInterface()

@@ -131,8 +131,8 @@ namespace Stompbox
 
             tunerImageElement = new ImageElement(tunerImage.Image)
             {
-                DesiredWidth = 400,
-                DesiredHeight = 200
+                DesiredWidth = 178,
+                DesiredHeight = 89
             };
             tunerImageElement.Image = tunerImage.Image;
             pitchStack.Children.Add(tunerImageElement);
@@ -141,16 +141,16 @@ namespace Stompbox
             {
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
                 VerticalAlignment = EVerticalAlignment.Bottom,
-                Padding = new LayoutPadding(4),
-                DesiredHeight = 60,
-                ChildSpacing = 4,
+                Padding = new LayoutPadding(2),
+                DesiredHeight = 27,
+                ChildSpacing = 2,
                 BackgroundColor = lineColor
             };
             pitchStack.Children.Add(noteDisplay);
 
             tunerFrequencyDisplay = new StringBuilderTextBlock
             {
-                TextFont = Layout.Current.GetFont("SmallFont"),
+                TextFont = Layout.Current.Theme.SmallFont,
                 TextColor = UIColor.White,
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 VerticalAlignment = EVerticalAlignment.Center,
@@ -159,7 +159,7 @@ namespace Stompbox
             noteDisplay.Children.Add(new UIElementWrapper()
             {
                 VerticalAlignment = EVerticalAlignment.Stretch,
-                DesiredWidth = 160,
+                DesiredWidth = 71,
                 BackgroundColor = UIColor.Black,
                 Child = tunerFrequencyDisplay
             });
@@ -179,18 +179,18 @@ namespace Stompbox
                 Child = tunerNoteDisplay
             });
 
-           tunerCentsDisplay = new StringBuilderTextBlock
-           {
-               TextFont = Layout.Current.GetFont("SmallFont"),
-               TextColor = UIColor.White,
-               HorizontalAlignment = EHorizontalAlignment.Center,
-               VerticalAlignment = EVerticalAlignment.Center,
-           };
+            tunerCentsDisplay = new StringBuilderTextBlock
+            {
+                TextFont = Layout.Current.Theme.SmallFont,
+                TextColor = UIColor.White,
+                HorizontalAlignment = EHorizontalAlignment.Center,
+                VerticalAlignment = EVerticalAlignment.Center,
+            };
 
             noteDisplay.Children.Add(new UIElementWrapper()
             {
                 VerticalAlignment = EVerticalAlignment.Stretch,
-                DesiredWidth = 160,
+                DesiredWidth = 71,
                 BackgroundColor = UIColor.Black,
                 Child = tunerCentsDisplay
             });

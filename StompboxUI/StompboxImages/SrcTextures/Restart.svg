@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <!-- Restart (back to the start): a bar and a triangle pointing left at it. -->
+  <rect x="6" y="5" width="4" height="18" fill="#ffffff"/>
+  <path d="M22 5 L11 14 L22 23 Z" fill="#ffffff" stroke="#ffffff" stroke-width="1" stroke-linejoin="round"/>
+</svg>

@@ -12,8 +12,6 @@ namespace StompboxRemoteIot
     {
         static void Main(string[] args)
         {
-            SkiaLayout.DefaultTextureNamespace = "StompboxRemoteIot";
-
             RemoteClient client = new RemoteClient();
 
             //client.MidiCallback = SendMidiCommand;
@@ -51,6 +49,9 @@ namespace StompboxRemoteIot
                 layout.UpdateLayout();
 
                 layout.Update(0.1f);
+
+                // The whole display is sent each frame
+                layout.AddDirtyRect(layout.Bounds);
 
                 layout.Draw();
                 ili9341.DrawBitmap(backBuffer);

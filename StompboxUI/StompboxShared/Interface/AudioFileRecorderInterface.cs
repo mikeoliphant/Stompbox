@@ -23,7 +23,7 @@ namespace Stompbox
 
         protected override void AddControls(Dock dock)
         {
-            VerticalStack vStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 5 };
+            VerticalStack vStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 2 };
             dock.Children.Add(vStack);
 
             vStack.Children.Add(new TextBlock(Plugin.Name) { HorizontalAlignment = EHorizontalAlignment.Center, TextColor = foregroundColor });
@@ -31,7 +31,7 @@ namespace Stompbox
             recordTimeText = new TextBlock("-----") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Stretch, TextColor = foregroundColor };
             vStack.Children.Add(recordTimeText);
 
-            HorizontalStack controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 5 };
+            HorizontalStack controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 2 };
             vStack.Children.Add(controlStack);
             
             controlStack.Children.Add(new ImageButton("Record")

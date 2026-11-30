@@ -78,7 +78,15 @@ If you want to use Jack audio, you need to have Jack for windows installed befor
 
 https://jackaudio.org/downloads/
 
-Once that is built, you can build the rest from the Visual Studio solution in StompboxUI
+Then build AudioPlugSharp's plugin adapters, which the plugin build uses to make its CLAP and VST3 folders:
+
+```bash
+cd Dependencies/AudioPlugSharp/AudioPlugSharpBridge
+cmake -S Native -B bin/native-build
+cmake --build bin/native-build --config Release --target stage_adapters
+```
+
+Once that is built, you can build the rest from the Visual Studio solution in StompboxUI. The plugin is built to **StompboxPlugin/bin/Release/net10.0/clap/StompboxPlugin** and **vst3/StompboxPlugin.vst3**, and **StompboxHost** runs it as a stand-alone application.
 
 ## Building on Liunux/MacOS
 
@@ -96,25 +104,15 @@ cmake .. -DCMAKE_BUILD_TYPE="Release"
 make
 ```
 
-## Building the remote app on Linux/MacOS
+## Building the remote app on Linux
 
-To build StompboxRemoteGL on Linux, do the following:
+From the StompboxUI subfolder:
 
-Go into the StompboxUI subfoder.
-
-Run StompboxImageProcessor:
 ```
-dotnet run --project StompboxImageProcessor
+dotnet build -c Release StompboxRemote/StompboxRemote.csproj
 ```
 
-Build StompboxRemoteGL:
-```
-dotnet build -c Release StompboxRemoteGL/StompboxRemoteGL.csproj
-```
-
-and your executable will be: ```StompboxRemoteGL/bin/Release/net10.0/StompboxRemoteGL```
-
-**Note:** For file browser input to work, you need to have [Zenity](https://help.gnome.org/users/zenity/stable/index.html.en) installed.
+and your executable will be: ```StompboxRemote/bin/Release/net10.0/StompboxRemote```
 
 # Running headless with stompbox-jack
 

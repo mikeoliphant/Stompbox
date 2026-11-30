@@ -1,9 +1,8 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Reflection;
+using System.Linq;
 using UILayout;
 
 namespace Stompbox
@@ -26,7 +25,7 @@ namespace Stompbox
 
             VerticalAlignment = EVerticalAlignment.Top;
 
-            HorizontalStack mainHStack = new HorizontalStack() { VerticalAlignment = EVerticalAlignment.Stretch };
+            HorizontalStack mainHStack = new HorizontalStack() { VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 4 };
             Children.Add(mainHStack);
 
             if (!miniMode)
@@ -34,7 +33,7 @@ namespace Stompbox
                 UIImage image = Layout.Current.GetImage(name + "Chain");
 
                 if (image != null)
-                    mainHStack.Children.Add(new ImageElement(image) { VerticalAlignment = EVerticalAlignment.Center });
+                    mainHStack.Children.Add(new ImageElement(image) { VerticalAlignment = EVerticalAlignment.Center, Color = Layout.Current.Theme.MutedText });
             }
 
             pluginStack = new HorizontalStack() { ChildSpacing = 0, VerticalAlignment = EVerticalAlignment.Stretch };
@@ -158,7 +157,6 @@ namespace Stompbox
             Layout.Current.ShowPopup(new PluginFlipList(StompboxClient.Instance.GetAllUserPluginDefinitions())
             {
                 DesiredWidth = Layout.Current.Bounds.Width,
-                DesiredHeight = 260,
                 SelectAction = delegate (string pluginName)
                 {
                     IAudioPlugin newPlugin = StompboxClient.Instance.PluginFactory.CreateNewPlugin(pluginName);
@@ -174,25 +172,33 @@ namespace Stompbox
         }
     }
 
+    /// <summary>
+    /// The plugins to choose from, as mini plugins in a row that swipes sideways. Closes when a plugin is chosen or on
+    /// a click outside it.
+    /// </summary>
     public class PluginFlipList : FlipList, IPopup
     {
+        public static float ItemWidth = 102;
+
         public Action<string> SelectAction { get; set; }
         public Action CloseAction { get; set; }
 
         public PluginFlipList(IEnumerable<IAudioPlugin> plugins)
-            : base(230)
+            : base(ItemWidth)
         {
             HorizontalAlignment = EHorizontalAlignment.Center;
             VerticalAlignment = EVerticalAlignment.Center;
 
-            BackgroundColor = new UIColor(120, 120, 120);
-            Padding = new LayoutPadding(0, 50);
+            DesiredHeight = 116;
+
+            BackgroundColor = Layout.Current.Theme.Background;
+            Padding = new LayoutPadding(0, 22);
 
             foreach (IAudioPlugin plugin in plugins)
             {
                 Children.Add(new MiniPluginInterface(plugin)
                 {
-                    MinWidth = 220,
+                    MinWidth = ItemWidth - 4,
 
                     ClickAction = delegate
                     {
@@ -277,7 +283,7 @@ namespace Stompbox
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 TextColor = foregroundColor,
-                TextFont = Layout.Current.GetFont("SmallFont"),
+                TextFont = Layout.Current.Theme.SmallFont,
             });
 
             Dock controlDock = new Dock() { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center };
@@ -312,52 +318,43 @@ namespace Stompbox
             }
             else if ((parameter.ParameterType == EParameterType.VSlider) || (parameter.ParameterType == EParameterType.Knob))
             {
-                float strWidthMax;
-                float strHeightMax;
-
-                Layout.Current.GetFont("SmallFont").MeasureString(String.Format(parameter.ValueFormat, parameter.MaxValue), out strWidthMax, out strHeightMax);
-
-                float strWidthMin;
-                float strHeightMin;
-
-                Layout.Current.GetFont("SmallFont").MeasureString(String.Format(parameter.ValueFormat, parameter.MinValue), out strWidthMin, out strHeightMin);
-
                 ParameterValueDisplay valueDisplay = new ParameterValueDisplay()
                 {
-                    HorizontalAlignment = EHorizontalAlignment.Absolute,
-                    VerticalAlignment = EVerticalAlignment.Absolute,
-                    Margin = new LayoutPadding(-Math.Max(strWidthMin, strWidthMax), -Math.Max(strHeightMin, strHeightMax)),
                     ValueFormat = parameter.ValueFormat
                 };
 
                 if (parameter.ParameterType == EParameterType.VSlider)
                 {
-                    controlVStack.DesiredWidth = 80;
-                    controlDock.BackgroundColor = new UIColor(50, 50, 50);
+                    controlVStack.DesiredWidth = 36;
 
-                    VerticalSlider slider = new VerticalSlider("VerticalSlider")
+                    Slider slider = new Slider(vertical: true)
                     {
-                        HorizontalAlignment = EHorizontalAlignment.Stretch,
-                        InvertLevel = true,
-                        DesiredHeight = 150,
-                        DesiredWidth = 40,
-                        ChangeAction = delegate (float value)
-                        {
-                            parameter.Value = parameter.MinValue + ((parameter.MaxValue - parameter.MinValue) * value);
+                        DesiredHeight = 67,
+                        DefaultValue = parameter.GetNormalizedValue(parameter.DefaultValue),
+                        Value = parameter.GetNormalizedValue(parameter.Value)
+                    };
 
-                            valueDisplay.SetValue(parameter.Value);
+                    slider.ValueChanged = delegate
+                    {
+                        parameter.Value = parameter.MinValue + ((parameter.MaxValue - parameter.MinValue) * (float)slider.Value);
 
-                            UpdateContentLayout();
-                        }
+                        valueDisplay.SetValue(parameter.Value);
+
+                        // Placed again: it was hidden, or its text is a different width
+                        controlDock.UpdateContentLayout();
+                    };
+
+                    parameter.SetValue = delegate (float value)
+                    {
+                        if (!slider.IsEditing)
+                            slider.Value = parameter.GetNormalizedValue(value);
                     };
 
                     controlDock.Children.Add(slider);
-
-                    slider.SetLevel((float)((parameter.Value - parameter.MinValue) / (parameter.MaxValue - parameter.MinValue)));
                 }
                 else
                 {
-                    controlVStack.DesiredWidth = 130;
+                    controlVStack.DesiredWidth = 58;
 
                     ParameterDial dial = new ParameterDial()
                     {
@@ -379,12 +376,10 @@ namespace Stompbox
                         parameter.NormalizedValue = val;
 
                         valueDisplay.SetValue(parameter.Value);
-                    };
 
-                    //dial.HoldAction = delegate
-                    //{
-                    //    MainInterface.Instance.ProtocolClient.SendCommand("MapController Expression " + Plugin.ID + " " + parameter.Name);
-                    //};
+                        // Placed again: it was hidden, or its text is a different width
+                        controlDock.UpdateContentLayout();
+                    };
 
                     parameter.SetValue = delegate (float value)
                     {
@@ -435,50 +430,45 @@ namespace Stompbox
 
         protected UIElement CreateEnumControl(PluginParameter parameter)
         {
-            EnumInterface enumInterface = new EnumInterface(parameter.EnumValues, foregroundColor) { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Top, Padding = new LayoutPadding(0, 5) };
-
-            enumInterface.SelectionChangedAction = delegate (int index)
+            DropDown<int> dropDown = new DropDown<int>
             {
-                parameter.Value = index;
-
-                //StompboxClient.Instance.SendCommand("SetParam " + Plugin.ID + " " + parameter.Name + " " + parameter.EnumValues[index]);
-
-                UpdateContentLayout();
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                VerticalAlignment = EVerticalAlignment.Top
             };
 
-            enumInterface.SetSelectedIndex((int)parameter.Value);
+            dropDown.SetItems(parameter.EnumValues.Select((value, index) => (value, index)), (int)parameter.Value);
+
+            dropDown.SelectAction = delegate
+            {
+                parameter.Value = dropDown.Value;
+            };
 
             parameter.SetValue = delegate (float val)
             {
-
             };
 
-            return enumInterface;
+            return dropDown;
         }
 
         protected UIElement CreateFileControl(PluginParameter parameter)
         {
             bool showOpenFolder = !StompboxClient.Instance.InClientMode;
 
-            FileInterface fileInterface = new FileInterface(parameter.Name, showOpenFolder ? parameter.FilePath : null, parameter.EnumValues, foregroundColor)
+            FileInterface fileInterface = new FileInterface(showOpenFolder ? parameter.FilePath : null, parameter.EnumValues)
             {
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
-                VerticalAlignment = EVerticalAlignment.Top,
-                Padding = new LayoutPadding(0, 5)
+                VerticalAlignment = EVerticalAlignment.Top
             };
 
             fileInterface.SelectionChangedAction = delegate (int index)
             {
                 parameter.Value = index;
-
-                UpdateContentLayout();
             };
 
             fileInterface.SetSelectedIndex((int)parameter.Value);
 
             parameter.SetValue = delegate (float val)
             {
-
             };
 
             return fileInterface;
@@ -486,43 +476,26 @@ namespace Stompbox
 
         protected UIElement CreateIntControl(PluginParameter parameter)
         {
-            HorizontalStack intStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, ChildSpacing = 5 };
+            int min = (int)parameter.MinValue;
+            int max = (int)parameter.MaxValue;
 
-            //intStack.Children.Add(new TextBlock(parameter.Name)
-            //{
-            //    Font = PixGame.Instance.GetFont("SmallFont"),
-            //    TextColor = foregroundColor,
-            //    VerticalAlignment = EVerticalAlignment.Center
-            //});
-
-            List<string> intValues = new List<string>();
-
-            for (int i = (int)parameter.MinValue; i <= (int)parameter.MaxValue; i++)
+            DropDown<int> dropDown = new DropDown<int>
             {
-                intValues.Add(i.ToString());
-            }
-
-            EnumInterface enumInterface = new EnumInterface(intValues, foregroundColor) { HorizontalAlignment = EHorizontalAlignment.Stretch, Padding = new LayoutPadding(0, 5) };
-
-            enumInterface.SelectionChangedAction = delegate (int index)
-            {
-                parameter.Value = parameter.MinValue + index;
-
-                //StompboxClient.Instance.SendCommand("SetParam " + Plugin.ID + " " + parameter.Name + " " + parameter.Value);
-
-                UpdateContentLayout();
+                HorizontalAlignment = EHorizontalAlignment.Stretch
             };
 
-            enumInterface.SetSelectedIndex((int)parameter.Value - 1);
+            dropDown.SetItems(Enumerable.Range(min, (max - min) + 1).Select(i => (i.ToString(), i)), (int)parameter.Value - min);
+
+            dropDown.SelectAction = delegate
+            {
+                parameter.Value = dropDown.Value;
+            };
 
             parameter.SetValue = delegate (float val)
             {
-
             };
 
-            intStack.Children.Add(enumInterface);
-
-            return intStack;
+            return dropDown;
         }
     }
 
@@ -567,7 +540,7 @@ namespace Stompbox
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 TextColor = foregroundColor,
-                TextFont = Layout.Current.GetFont("SmallFont")
+                TextFont = Layout.Current.Theme.SmallFont
             });
 
             HorizontalStack controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center };
@@ -584,8 +557,7 @@ namespace Stompbox
                     {
                         controlStack.Children.Add(new UIElementWrapper
                         {
-                            // BackgroundColor = new UIColor(50, 50, 50),
-                            DesiredWidth = 15,
+                            DesiredWidth = 7,
                             Child =
                             new TextBlock("|")
                             {
@@ -598,7 +570,7 @@ namespace Stompbox
                     {
                         controlStack.Children.Add(new UIElementWrapper
                         {
-                            DesiredWidth = 30,
+                            DesiredWidth = 13,
                             Child =
                             new TextBlock("o")
                             {
@@ -627,10 +599,10 @@ namespace Stompbox
 
     public class PluginInterface : PluginInterfaceBase
     {
-        public static float DefaultHeight = 550;
+        public static float DefaultHeight = 244;
 
         public UIColor DefaultBackgroundColor { get; private set; }
-        public float MinWidth { get; set; } = 320;
+        public float MinWidth { get; set; } = 142;
         public MiniPluginInterface MiniPlugin { get; set; }
         public PluginChainDisplay ChainDisplay { get; set; }
 
@@ -721,11 +693,11 @@ namespace Stompbox
                         info += param.Name + ": " + param.Description + "\n\n";
                     }
 
-                    Layout.Current.ShowContinuePopup(new TextBlock(info) { Margin = new LayoutPadding(20) });
+                    Layout.Current.ShowContinuePopup(new TextBlock(info) { Margin = new LayoutPadding(9) });
                 }
             });
 
-            controlStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 5 };
+            controlStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 2 };
             dock.Children.Add(controlStack);
 
             UpdateControlDisplay();
@@ -754,11 +726,8 @@ namespace Stompbox
                 ImageButton menuButton = new ImageButton("MoreButton")
                 {
                     HorizontalAlignment = EHorizontalAlignment.Right,
-                    VerticalAlignment = EVerticalAlignment.Bottom,
-                    ImageColor = foregroundColor
+                    VerticalAlignment = EVerticalAlignment.Bottom
                 };
-
-                //menuButton.Color = foregroundColor;
 
                 List<MenuItem> syncItems = new List<MenuItem>();
                 List<MenuItem> midiItems = new List<MenuItem>();
@@ -851,7 +820,6 @@ namespace Stompbox
                         Layout.Current.ShowPopup(new PluginFlipList(StompboxClient.Instance.GetAllUserPluginDefinitions())
                         {
                             DesiredWidth = Layout.Current.Bounds.Width,
-                            DesiredHeight = 260,
                             SelectAction = delegate (string pluginName)
                             {
                                 bool enabled = this.Plugin.Enabled;
@@ -943,7 +911,6 @@ namespace Stompbox
             HorizontalStack currentControlStack = null;
 
             bool haveTextParams = false;
-            bool haveVerticalSliders = false;
 
             HorizontalStack textStack = null;
 
@@ -957,11 +924,7 @@ namespace Stompbox
                     {
                         haveTextParams = true;
                     }
-                    else if (parameter.ParameterType == EParameterType.VSlider)
-                    {
-                        haveVerticalSliders = true;
-                    }
-                    else
+                    else if (parameter.ParameterType != EParameterType.VSlider)
                     {
                         paramCount++;
                     }
@@ -970,7 +933,7 @@ namespace Stompbox
 
             if (haveTextParams)
             {
-                textStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center };
+                textStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center, ChildSpacing = 2 };
             }
 
             int controlsPerLine = 0;
@@ -1066,15 +1029,13 @@ namespace Stompbox
         }
     }
 
-    public class MidiCCMapPopup : NinePatchWrapper, IPopup
+    /// <summary>A popup with a button for each MIDI CC number, mapping the one chosen to a plugin's parameter.</summary>
+    public class MidiCCMapPopup : PopupWrapper
     {
-        public Action CloseAction { get; set; }
-
         public MidiCCMapPopup(string pluginID, string parameterName)
-            : base(Layout.Current.DefaultOutlineNinePatch)
+            : base(new VerticalStack() { ChildSpacing = 2 })
         {
-            VerticalStack vStack = new VerticalStack();
-            Child = vStack;
+            VerticalStack vStack = Child as VerticalStack;
 
             HorizontalStack hStack = null;
 
@@ -1085,15 +1046,15 @@ namespace Stompbox
                     if (hStack != null)
                         vStack.Children.Add(hStack);
 
-                    hStack = new HorizontalStack();
+                    hStack = new HorizontalStack() { ChildSpacing = 2 };
                 }
 
                 int controller = i + 1;
 
                 hStack.Children.Add(new TextButton(controller.ToString())
                 {
-                    DesiredWidth = 100,
-                    TextFont = Layout.Current.GetFont("SmallFont"),
+                    DesiredWidth = 44,
+                    TextFont = Layout.Current.Theme.SmallFont,
                     ClickAction = delegate
                     {
                         StompboxClient.Instance.SendCommand("MapController " + controller + " " + pluginID + " " + parameterName);
@@ -1108,10 +1069,6 @@ namespace Stompbox
 
             if (hStack != null)
                 vStack.Children.Add(hStack);
-        }
-
-        public void Opened()
-        {
         }
     }
 
@@ -1137,7 +1094,7 @@ namespace Stompbox
             {
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
                 VerticalAlignment = EVerticalAlignment.Stretch,
-                ChildSpacing = 10
+                ChildSpacing = 4
             };
             dock.Children.Add(stack);
 
@@ -1146,7 +1103,7 @@ namespace Stompbox
 
             base.AddControls(controlDock);
 
-            levelDisplay = new AudioLevelDisplay() { DesiredHeight = 300, DesiredWidth = 40, VerticalAlignment = EVerticalAlignment.Center };
+            levelDisplay = new AudioLevelDisplay() { DesiredHeight = 133, DesiredWidth = 18, VerticalAlignment = EVerticalAlignment.Center };
 
             stack.Children.Add(levelDisplay);
         }
@@ -1159,10 +1116,18 @@ namespace Stompbox
         }
     }
 
-    public class ParameterValueDisplay : NinePatchWrapper
+    /// <summary>
+    /// A parameter's value over its control while it changes, in a small frame: held for a moment after the last
+    /// change, then faded out. The element holding it lays it out again after <see cref="SetValue"/> (it was hidden,
+    /// or its text is a different width), and <see cref="UpdateShown"/> runs each frame.
+    /// </summary>
+    public class ParameterValueDisplay : Frame
     {
-        public float HoldSeconds { get; set; }
-        public float FadeSeconds { get; set; }
+        // The displays showing, held and faded by UpdateShown (drawing skips them outside the dirty area)
+        static List<ParameterValueDisplay> shown = new List<ParameterValueDisplay>();
+
+        public float HoldSeconds { get; set; } = 0.25f;
+        public float FadeSeconds { get; set; } = 0.25f;
         public string ValueFormat { get; set; } = "0.0";
 
         float visibleSeconds = 0;
@@ -1170,26 +1135,32 @@ namespace Stompbox
         double value = double.MinValue;
 
         public ParameterValueDisplay()
-            : base(Layout.Current.GetImage("HoverTextOutline"))
         {
             Visible = false;
 
             HorizontalAlignment = EHorizontalAlignment.Center;
             VerticalAlignment = EVerticalAlignment.Center;
 
-            HoldSeconds = 0.25f;
-            FadeSeconds = 0.25f;
-
             textBlock = new StringBuilderTextBlock
             {
-                TextColor = UIColor.Black,
-                TextFont = Layout.Current.GetFont("SmallFont"),
-                Margin = new LayoutPadding(5, 5),
+                TextFont = Layout.Current.Theme.SmallFont,
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 VerticalAlignment = EVerticalAlignment.Center
             };
 
-            Child = textBlock;
+            Content = textBlock;
+
+            SetOpacity(1);
+        }
+
+        /// <summary>Holds, fades and hides the displays showing. Call each frame.</summary>
+        public static void UpdateShown()
+        {
+            for (int i = shown.Count - 1; i >= 0; i--)
+            {
+                if (!shown[i].Update())
+                    shown.RemoveAt(i);
+            }
         }
 
         public void SetValue(double value)
@@ -1202,391 +1173,144 @@ namespace Stompbox
                 textBlock.StringBuilder.AppendFormat(ValueFormat, value);
             }
 
-            UpdateActive();
-        }
+            if (!Visible)
+            {
+                Visible = true;
 
-        public void UpdateActive()
-        {
-            Visible = true;
+                shown.Add(this);
+            }
 
             visibleSeconds = 0;
 
-            Color = new UIColor((byte)Color.R, (byte)Color.G, (byte)Color.B, (byte)255);
+            SetOpacity(1);
         }
 
-        protected override void DrawContents()
+        // False once hidden
+        bool Update()
         {
-            base.DrawContents();
+            if (!Visible)
+                return false;
 
-            if (Visible)
+            visibleSeconds += Layout.Current.SecondsElapsed;
+
+            if (visibleSeconds <= HoldSeconds)
+                return true;
+
+            if (visibleSeconds > (HoldSeconds + FadeSeconds))
             {
-                visibleSeconds += Layout.Current.SecondsElapsed;
+                Visible = false;
 
-                if (visibleSeconds > HoldSeconds)
-                {
-                    if (visibleSeconds > (HoldSeconds + FadeSeconds))
-                    {
-                        Visible = false;
-                    }
-                    else
-                    {
-                        byte alpha = (byte)(255 * MathUtil.Saturate(1.0f - ((visibleSeconds - HoldSeconds) / FadeSeconds)));
+                Layout.Current.AddDirtyRect(LayoutBounds);
 
-                        Color = new UIColor((byte)Color.R, (byte)Color.G, (byte)Color.B, alpha);
-                    }
-                }
+                return false;
             }
+
+            SetOpacity(MathUtil.Saturate(1.0f - ((visibleSeconds - HoldSeconds) / FadeSeconds)));
+
+            return true;
+        }
+
+        void SetOpacity(float opacity)
+        {
+            UITheme theme = Layout.Current.Theme;
+
+            byte alpha = (byte)(255 * opacity);
+
+            FillColor = WithAlpha(theme.Surface, alpha);
+            BorderColor = WithAlpha(theme.Border, alpha);
+            textBlock.TextColor = WithAlpha(theme.Text, alpha);
+
+            Layout.Current.AddDirtyRect(LayoutBounds);
+        }
+
+        static UIColor WithAlpha(UIColor color, byte alpha)
+        {
+            color.A = alpha;
+
+            return color;
         }
     }
 
-    public class EnumInterface : Dock
+    /// <summary>
+    /// A file parameter: a drop-down of its files, and, where the files are on this computer, a button opening their
+    /// folder.
+    /// </summary>
+    public class FileInterface : HorizontalStack
     {
         public Action<int> SelectionChangedAction { get; set; }
-        public string NoSelectionText
+
+        DropDown<int> dropDown;
+
+        public FileInterface(string filePath, IList<string> fileNames)
         {
-            get { return noSelectionText; }
-            set
+            ChildSpacing = 2;
+
+            dropDown = new DropDown<int>
             {
-                noSelectionText = value;
-
-                if (selectedIndex == -1)
-                {
-                    button.Text = noSelectionText;
-
-                    UpdateContentLayout();
-                }
-            }
-        }
-        public IList<string> EnumValues { get; private set; }
-
-        public int SelectedIndex
-        {
-            get { return selectedIndex; }
-        }
-
-        public string SelectedIndexValue
-        {
-            get { return (selectedIndex == -1) ? null : menuItems[selectedIndex].Text; }
-        }
-
-        Menu menu;
-        TextButton button;
-        List<MenuItem> menuItems;
-        int selectedIndex = -1;
-        string noSelectionText = "---";
-
-        public EnumInterface(IList<string> enumValues, UIColor textColor)
-        {
-            menuItems = new List<MenuItem>();
-
-            menu = new Menu();
-
-            SetEnumValues(enumValues);
-
-            button = new TextButton("---")
-            {
-                TextColor = textColor,
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
-                ClickAction = delegate
-                {
-                    if (menuItems.Count > 0)
-                        Layout.Current.ShowPopup(menu, button.ContentBounds.Center);
-                }
+                MaxVisibleItems = 16,
+                NoSelectionText = "---"
             };
 
-            Children.Add(button);
-        }
+            dropDown.SetItems(fileNames.Select((name, index) => (name, index)), -1);
 
-        public void SetEnumValues(IList<string> enumValues)
-        {
-            this.EnumValues = enumValues;
-
-            string selectedString = null;
-
-            if ((selectedIndex >= 0) && (selectedIndex < menuItems.Count))
+            dropDown.SelectAction = delegate
             {
-                selectedString = menuItems[selectedIndex].Text;
-            }
-            else
-            {
-                selectedString = null;
-            }
-
-            if (menuItems.Count > 0)
-            {
-                menuItems.Clear();
-            }
-
-            int i = 0;
-
-            foreach (string enumValue in enumValues)
-            {
-                int index = i++;
-
-                menuItems.Add(new ContextMenuItem
-                {
-                    Text = enumValue,
-                    CloseOnSelect = true,
-                    AfterCloseAction = delegate
-                    {
-                        SetSelectedIndex(index);
-
-                        if (SelectionChangedAction != null)
-                            SelectionChangedAction(index);
-
-                        UpdateContentLayout();
-                    }
-                });
-            }
-
-            menu.SetMenuItems(menuItems);
-
-            if (selectedString != null)
-            {
-                int index = 0;
-
-                foreach (ContextMenuItem item in menuItems)
-                {
-                    if (item.Text == selectedString)
-                    {
-                        selectedIndex = index;
-
-                        break;
-                    }
-
-                    index++;
-                }
-
-                SetSelectedIndex(selectedIndex);
-            }
-
-            UpdateContentLayout();
-        }
-
-        public void SetSelectedIndex(int index)
-        {
-            selectedIndex = index;
-
-            if ((index < 0) || (index >= menuItems.Count))
-            {
-                button.Text = NoSelectionText;
-            }
-            else
-            {
-                if (menuItems.Count > index)
-                {
-                    button.Text = menuItems[index].Text;
-                }
-            }
-        }
-    }
-
-    public class FileInterface : Dock
-    {
-        public Action<int> SelectionChangedAction { get; set; }
-        public string NoSelectionText
-        {
-            get { return noSelectionText; }
-            set
-            {
-                noSelectionText = value;
-
-                if (selectedIndex == -1)
-                {
-                    button.Text = noSelectionText;
-
-                    UpdateContentLayout();
-                }
-            }
-        }
-        public IList<string> EnumValues { get; private set; }
-
-        public int SelectedIndex
-        {
-            get { return selectedIndex; }
-        }
-
-        public string SelectedIndexValue
-        {
-            get { return (selectedIndex < 0) ? null : EnumValues[selectedIndex].ToString(); }
-        }
-
-        TextButton button;
-        int selectedIndex = -1;
-        string noSelectionText = "---";
-        string name;
-        string filePath;
-
-        public FileInterface(string name, string filePath, IList<string> enumValues, UIColor textColor)
-        {
-            this.name = name;
-
-            SetEnumValues(filePath, enumValues);
-
-            button = new TextButton(NoSelectionText)
-            {
-                TextColor = textColor,
-                HorizontalAlignment = EHorizontalAlignment.Stretch,
-                ClickAction = delegate
-                {
-                    if (enumValues.Count > 0)
-                        ShowMenu();
-                }
-            };
-
-            Children.Add(button);
-        }
-
-        string EllipsisToMaxLength(string str, UIFont font, float maxWidth)
-        {
-            float width;
-            float height;
-
-            font.MeasureString("....", out width, out height);
-
-            maxWidth -= width;
-
-            for (int i = 0; i < (str.Length - 1); i++)
-            {
-                font.MeasureString(str.AsSpan(0, i + 1), out width, out height);
-
-                if (width > maxWidth)
-                {
-                    return str.Substring(0, i) + "...";
-                }
-            }
-
-            return str;            
-        }
-
-        string GetEnumString(UIFont font, int enumPos, float maxWidth)
-        {
-            string str = EnumValues[enumPos].ToString();
-
-            return EllipsisToMaxLength(str, font, maxWidth);
-        }
-
-        void ShowMenu()
-        {
-            Dock dock = new Dock();
-
-            VerticalStack popupStack = new VerticalStack();
-
-            dock.Children.Add(popupStack);
-
-            var wrapper = new PopupWrapper(dock);
-
-            List<string> enumStrings = new();
-
-            SwipeList swipeList = new SwipeList();
-            swipeList.BackgroundColor = UIColor.Black;
-            swipeList.DesiredWidth = 600;
-
-            for (int i = 0; i < EnumValues.Count; i++)
-            {
-                enumStrings.Add(GetEnumString(swipeList.Font, i, swipeList.DesiredWidth));
-            }
-
-            swipeList.DesiredHeight = Math.Min(EnumValues.Count * swipeList.ItemHeight, Layout.Current.Bounds.Height * 0.8f);
-
-            swipeList.Items = enumStrings;
-
-            swipeList.SelectAction = delegate (int selectedIndex)
-            {
-                SetSelectedIndex(selectedIndex);
-
                 if (SelectionChangedAction != null)
-                    SelectionChangedAction(selectedIndex);
-
-                if (wrapper.CloseAction != null)
-                    wrapper.CloseAction();
+                    SelectionChangedAction(dropDown.Value);
             };
 
-            popupStack.Children.Add(new UIElement()
-            {
-                DesiredHeight = swipeList.ItemHeight
-            });
-
-            popupStack.Children.Add(swipeList);
-
-            dock.Children.Add(new UIElementWrapper
-            {
-                HorizontalAlignment = EHorizontalAlignment.Stretch,
-                VerticalAlignment = EVerticalAlignment.Top,
-                BackgroundColor = new UIColor(50, 50, 50),
-                DesiredHeight = swipeList.ItemHeight,
-                Child = new TextBlock(name)
-                {
-                    HorizontalAlignment = EHorizontalAlignment.Center,
-                    VerticalAlignment = EVerticalAlignment.Center,
-                }
-            });
+            Children.Add(dropDown);
 
             if (!string.IsNullOrEmpty(filePath))
             {
-                popupStack.Children.Add(new TextButton("Open Folder")
+                Children.Add(new ImageButton("FileOpen")
                 {
-                    HorizontalAlignment = EHorizontalAlignment.Stretch,
-                    VerticalAlignment = EVerticalAlignment.Bottom,
-                    BackgroundColor = new UIColor(50, 50, 50),
+                    VerticalAlignment = EVerticalAlignment.Stretch,
                     ClickAction = delegate
                     {
                         try
                         {
-                            System.Diagnostics.Process.Start("explorer.exe", Path.Combine(StompboxClient.Instance.PluginPath, filePath));
+                            OpenFolder(Path.Combine(StompboxClient.Instance.PluginPath, filePath));
                         }
                         catch { }
                     }
                 });
             }
-            else
-            {
-                popupStack.Children.Add(new UIElement()
-                {
-                    HorizontalAlignment = EHorizontalAlignment.Stretch,
-                    VerticalAlignment = EVerticalAlignment.Bottom,
-                    DesiredHeight = swipeList.ItemHeight,
-                    BackgroundColor = new UIColor(50, 50, 50)
-                });
-            }
-
-            Layout.Current.ShowPopup(wrapper, button.ContentBounds.Center);
-        }
-
-        public void SetEnumValues(string filePath, IList<string> enumValues)
-        {
-            this.filePath = filePath;
-            this.EnumValues = enumValues;
         }
 
         public void SetSelectedIndex(int index)
         {
-            selectedIndex = index;
+            dropDown.SelectIndex(index);
+        }
 
-            if (selectedIndex < 0)
+        static void OpenFolder(string folder)
+        {
+            if (OperatingSystem.IsWindows())
             {
-                button.Text = "---";
+                System.Diagnostics.Process.Start("explorer.exe", folder);
             }
             else
             {
-                if (EnumValues.Count > selectedIndex)
-                {
-                    button.Text = EllipsisToMaxLength(EnumValues[selectedIndex].ToString(), button.TextFont, 600);
-                }
+                System.Diagnostics.Process.Start("xdg-open", folder);
             }
         }
     }
 
+    /// <summary>
+    /// A dial in a plugin's color: a body (tinted) with a shadow under it and a pointer over it. Dragged up and down.
+    /// </summary>
     public class ParameterDial : Dock
     {
+        // Units of vertical drag for the whole range
+        const float DragRange = 71;
+
         public float MinValue { get; set; }
         public float MaxValue { get; set; }
         public float DefaultValue { get; set; }
-        public float RangePower { get; set; } = 1.0f;
         public Action<float> ValueChangedAction { get; set; }
-        public Action HoldAction { get; set; }
 
-        ImageElement background;
+        ImageElement body;
         RotatingImageElement pointer;
         float currentValue;
 
@@ -1596,8 +1320,10 @@ namespace Stompbox
             MaxValue = 1;
             DefaultValue = 0.5f;
 
-            background = new ImageElement("DialBackground") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center };
-            Children.Add(background);
+            Children.Add(new ImageElement("DialShadow") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center });
+
+            body = new ImageElement("DialBody") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center };
+            Children.Add(body);
 
             pointer = new RotatingImageElement("DialPointer") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center, Color = UIColor.Black };
             Children.Add(pointer);
@@ -1607,7 +1333,7 @@ namespace Stompbox
 
         public void SetDialColor(UIColor color)
         {
-            background.Color = color;
+            body.Color = color;
         }
 
         public void SetPointerColor(UIColor color)
@@ -1646,7 +1372,7 @@ namespace Stompbox
 
                         float range = MaxValue - MinValue;
 
-                        float newValue = touchStartValue + ((delta * range) / 160);    //(double)PixGame.Instance.ScreenPPI);
+                        float newValue = touchStartValue + ((delta * range) / DragRange);
 
                         newValue = MathUtil.Clamp(newValue, MinValue, MaxValue);
 
@@ -1674,55 +1400,53 @@ namespace Stompbox
 
             return true;
         }
-
-        //public override bool HandleGesture(PixGesture gesture)
-        //{
-        //    if (gesture.GestureType == EPixGestureType.Hold)
-        //    {
-        //        if (HoldAction != null)
-        //        {
-        //            HoldAction();
-
-        //            return true;
-        //        }
-        //    }
-
-        //    return base.HandleGesture(gesture);
-        //}
     }
 
+    /// <summary>The power lamps' color (their images are gray, tinted with it).</summary>
+    public static class PowerLamp
+    {
+        public static UIColor Color = new UIColor(76, 214, 68);
+    }
+
+    /// <summary>An output level as a lamp: lit as brightly as the level.</summary>
     public class PowerLevel : Dock
     {
         ImageElement onElement;
 
         public PowerLevel()
         {
-            Children.Add(new ImageElement("PowerOff"));
+            Children.Add(new ImageElement("PowerOff") { Color = PowerLamp.Color });
             Children.Add(onElement = new ImageElement("PowerOn"));
 
-            onElement.Color = UIColor.Transparent;
+            SetLevel(0);
         }
 
         public void SetLevel(float level)
         {
-            onElement.Color = new UIColor(1.0f, 1.0f, 1.0f, level);
+            UIColor color = PowerLamp.Color;
+
+            color.A = (byte)(255 * MathUtil.Saturate(level));
+
+            onElement.Color = color;
         }
     }
 
-
+    /// <summary>An on/off lamp switch.</summary>
     public class PowerButton : Button
     {
-        public Action HoldAction { get; set; }
-
         public PowerButton()
         {
-            PressedElement = new ImageElement("PowerOn");
-            UnpressedElement = new ImageElement("PowerOff");
+            PressedElement = new ImageElement("PowerOn") { Color = PowerLamp.Color };
+            UnpressedElement = new ImageElement("PowerOff") { Color = PowerLamp.Color };
 
             IsToggleButton = true;
         }
     }
 
+    /// <summary>
+    /// A level meter: segments lit from the bottom up to the level (logarithmic), green, then orange from
+    /// <see cref="WarnLevel"/> and red when clipping, held for a moment.
+    /// </summary>
     public class AudioLevelDisplay : Dock
     {
         public double WarnLevel { get; set; }
@@ -1783,6 +1507,7 @@ namespace Stompbox
 
                 double logLevel = Math.Min(Math.Log10((value * 9.0) + 1.0), 1.0);
 
+                // In the image's pixels (its sheet's density)
                 int height = (int)((double)activeLevelImage.Image.Height * logLevel);
 
                 if (height > activeLevelImage.Image.Height)

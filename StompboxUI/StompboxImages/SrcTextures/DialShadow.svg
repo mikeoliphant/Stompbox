@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <!-- A dial's soft shadow, under its body and a little below and right of it. Drawn in black (not tinted). -->
+  <defs>
+    <filter id="blur" filterUnits="userSpaceOnUse" x="0" y="0" width="56" height="56">
+      <feGaussianBlur stdDeviation="1.5"/>
+    </filter>
+  </defs>
+  <circle cx="29.5" cy="30" r="24" fill="#000000" fill-opacity="0.6" filter="url(#blur)"/>
+</svg>

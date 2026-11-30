@@ -1,5 +1,5 @@
 ﻿using System;
-using AudioPlugSharpHost;
+using AudioPlugSharpStandalone;
 
 namespace Stompbox
 {
@@ -8,13 +8,7 @@ namespace Stompbox
         [STAThread]
         static void Main(string[] args)
         {
-            StompboxPlugin plugin = new();
-            var host = new WindowsFormsHost<StompboxPlugin>(plugin);
-
-            //MiniPlugins.BassDrivePlugin plugin = new();
-            //var host = new WindowsFormsHost<MiniPlugins.BassDrivePlugin>(plugin);
-
-            host.Run();
+            StandaloneHost.ForPlugin<StompboxPlugin>().Run();
         }
     }
 }

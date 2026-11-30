@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="132" viewBox="0 0 12 132">
+  <!-- A level meter's segments: 33 bars 3 units high with 1-unit gaps, tinted with the level's color. Drawn
+       from the bottom up to the level (the image is cropped). -->
+  <rect x="0" y="1" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="5" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="9" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="13" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="17" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="21" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="25" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="29" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="33" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="37" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="41" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="45" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="49" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="53" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="57" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="61" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="65" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="69" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="73" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="77" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="81" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="85" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="89" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="93" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="97" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="101" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="105" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="109" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="113" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="117" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="121" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="125" width="12" height="3" fill="#ffffff"/>
+  <rect x="0" y="129" width="12" height="3" fill="#ffffff"/>
+</svg>

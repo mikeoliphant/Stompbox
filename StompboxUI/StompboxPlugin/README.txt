@@ -6,15 +6,20 @@ Source code and license information can be found here:
 
 https://github.com/mikeoliphant/StompboxUI
 
-This is a VST3 plugin, and as such must be run within a VST host such as
+This is a VST3 and CLAP plugin, and as such must be run within a plugin host such as
 a DAW (Digital Audio Workstation) application.
 
-For your host to see the plugin, the "Stompbox" folder must be copied to your
-VST3 path - usually "C:\Program Files\Common Files\VST3".
+For your host to see the plugin, copy the "StompboxPlugin.vst3" folder (in "vst3")
+to your VST3 path - usually "C:\Program Files\Common Files\VST3". Or, for a host
+that supports CLAP, copy the "StompboxPlugin" folder (in "clap") to
+"C:\Program Files\Common Files\CLAP".
 
-**Important Note**: You must have .NET 8.0 or later installed:
+If you have an older version of the plugin in your VST3 path, remove it first: both
+have the same plugin ID, so your host would see the plugin twice.
 
-https://dotnet.microsoft.com/en-us/download/dotnet/8.0
+**Important Note**: You must have the .NET 10.0 Desktop Runtime installed:
+
+https://dotnet.microsoft.com/en-us/download/dotnet/10.0
 
 If you are still having trouble getting the plugin to work, please check out
 troubleshooting instructions here:

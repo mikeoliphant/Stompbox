@@ -19,8 +19,8 @@ namespace MiniPlugins
 
             PluginID = 0x58C1ABE4972C4EC8;
 
-            EditorWidth = 680;
-            EditorHeight = 400;
+            EditorWidth = 864;
+            EditorHeight = 508;
         }
 
         public override void Initialize()

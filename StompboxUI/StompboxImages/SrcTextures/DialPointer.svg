@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <!-- A dial's pointer, pointing up (the middle of the range), rotated about the image's center. Same size as the
+       body, so it turns about the dial's center. -->
+  <line x1="28" y1="8" x2="28" y2="20" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -18,10 +18,19 @@ jobs:
         cmake.exe -G "Visual Studio 18 2026" -A x64  ..
         cmake --build . --config Release
         
-    - name: Run Image Processor
-      working-directory: ${{github.workspace}}
-      run: dotnet run --project StompboxUI\StompboxImageProcessor
-      
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    # AudioPlugSharp's native CLAP and VST3 adapters: the plugin's build makes its DAW bundles with them
+    - name: Build AudioPlugSharp Adapters
+      working-directory: ${{github.workspace}}/Dependencies/AudioPlugSharp/AudioPlugSharpBridge
+      run: |
+        cmake -S Native -B bin/native-build
+        cmake --build bin/native-build --config Release --target stage_adapters --parallel
+
+    # The image sheets are rendered in the build
     - name: Build Plugin
       working-directory: ${{github.workspace}}
       run: dotnet build -c Release StompboxUI\StompboxPlugin
@@ -29,8 +38,16 @@ jobs:
     - name: Create Plugin Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: StompboxVST3Plugin
-        path: ${{github.workspace}}\StompboxUI\StompboxPlugin\bin\Release\net10.0-windows
+        name: StompboxPlugin
+        path: |
+          ${{github.workspace}}\StompboxUI\StompboxPlugin\bin\Release\net10.0\clap
+          ${{github.workspace}}\StompboxUI\StompboxPlugin\bin\Release\net10.0\vst3
+          ${{github.workspace}}\StompboxUI\StompboxPlugin\README.txt
+        if-no-files-found: error
+
+    - name: Build Standalone
+      working-directory: ${{github.workspace}}
+      run: dotnet build -c Release StompboxUI\StompboxHost
 
     - name: Build for Windows Remote
       working-directory: ${{github.workspace}}
@@ -40,7 +57,7 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: StompboxRemote
-        path: ${{github.workspace}}\StompboxUI\StompboxRemote\bin\Release\net10.0-windows
+        path: ${{github.workspace}}\StompboxUI\StompboxRemote\bin\Release\net10.0
 
 #    - name: Setup Java
 #      uses: actions/setup-java@v3

@@ -40,8 +40,6 @@ namespace Stompbox
 
             InterfaceBase.InterfaceType = EStompboxInterfaceType.Mobile;
 
-            MonoGameLayout.DefaultTextureNamespace = "StompboxAndroid";
-
             StompboxLayout layout = new StompboxLayout();
 
             //game.SetScreenScale(scale, resizeScreen: true);
