@@ -18,6 +18,8 @@ namespace Stompbox
             // is made, as its elements take the theme's images
             ImageAssembly = typeof(StompboxLayout).Assembly;
 
+            StompboxTheme.Apply(Theme);
+
             LoadImages();
 
             InterfaceBase.SetInterfaceType(InterfaceBase.InterfaceType);

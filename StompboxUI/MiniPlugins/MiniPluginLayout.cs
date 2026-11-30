@@ -14,6 +14,8 @@ namespace MiniPlugins
 
             // The combined sheets (UILayout's and Stompbox's images), built into this DLL
             ImageAssembly = typeof(MiniPluginLayout).Assembly;
+
+            StompboxTheme.Apply(Theme);
         }
 
         public override void SetHost(MonoGameHost host)

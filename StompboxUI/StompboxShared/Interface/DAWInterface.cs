@@ -36,13 +36,23 @@ namespace Stompbox
             topUIStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch };
             vStack.Children.Add(topUIStack);
 
-            programStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center, ChildSpacing = 4 };
+            // As high as the row: the logo and the preset controls at their own sizes, the spare height shared evenly
+            // above, between and below them (three empty stretched spacers take equal shares)
+            programStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
 
-            programStack.Children.Add(new ImageElement("StompboxLogo")
+            programStack.Children.Add(new Dock());
+
+            programStack.Children.Add(new ShadowedImage("StompboxLogo")
             {
-                HorizontalAlignment = EHorizontalAlignment.Center,
-                VerticalAlignment = EVerticalAlignment.Center
+                HorizontalAlignment = EHorizontalAlignment.Center
             });
+
+            programStack.Children.Add(new Dock());
+
+            VerticalStack controlsStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, ChildSpacing = 4 };
+            programStack.Children.Add(controlsStack);
+
+            programStack.Children.Add(new Dock());
 
             presetDropDown = new DropDown<int>
             {
@@ -56,10 +66,10 @@ namespace Stompbox
                 StompboxClient.Instance.CurrentPresetIndex = presetDropDown.SelectedIndex;
             };
 
-            programStack.Children.Add(presetDropDown);
+            controlsStack.Children.Add(presetDropDown);
 
             HorizontalStack programHStack2 = new HorizontalStack() { ChildSpacing = 4, HorizontalAlignment = EHorizontalAlignment.Center };
-            programStack.Children.Add(programHStack2);
+            controlsStack.Children.Add(programHStack2);
 
             programHStack2.Children.Add(new TextButton("Save")
             {
@@ -94,7 +104,7 @@ namespace Stompbox
             });
 
             HorizontalStack programHStack3 = new HorizontalStack() { ChildSpacing = 4, HorizontalAlignment = EHorizontalAlignment.Center };
-            programStack.Children.Add(programHStack3);
+            controlsStack.Children.Add(programHStack3);
 
             programHStack3.Children.Add(new TextButton("Save Settings")
             {
@@ -115,20 +125,26 @@ namespace Stompbox
 
             ampStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center };
 
-            HorizontalStack row2Stack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch };
-            vStack.Children.Add(row2Stack);
+            // The tuner and the file player in a column, as wide as the wider of the two, set apart from the chains' column.
+            // Both columns' rows are a plugin high, so they line up.
+            const float ChainGap = 12;
 
-            row2Stack.Children.Add(tunerWrapper = new UIElementWrapper());
+            HorizontalStack chainsStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, ChildSpacing = ChainGap };
+            vStack.Children.Add(chainsStack);
 
-            row2Stack.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: false) { HorizontalAlignment = EHorizontalAlignment.Center });
+            VerticalStack sideStack = new VerticalStack { ChildSpacing = vStack.ChildSpacing };
+            chainsStack.Children.Add(sideStack);
 
-            HorizontalStack row3Stack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch };
-            vStack.Children.Add(row3Stack);
+            sideStack.Children.Add(tunerWrapper = new UIElementWrapper { HorizontalAlignment = EHorizontalAlignment.Stretch });
+            sideStack.Children.Add(audioFilePlayerWrapper = new UIElementWrapper { HorizontalAlignment = EHorizontalAlignment.Stretch });
 
-            row3Stack.Children.Add(audioFilePlayerWrapper = new UIElementWrapper());
+            VerticalStack chainRows = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, ChildSpacing = vStack.ChildSpacing };
+            chainsStack.Children.Add(chainRows);
 
-            HorizontalStack loopOutputStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = 22 };
-            row3Stack.Children.Add(loopOutputStack);
+            chainRows.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: false) { HorizontalAlignment = EHorizontalAlignment.Left });
+
+            HorizontalStack loopOutputStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Left, ChildSpacing = 22 };
+            chainRows.Children.Add(loopOutputStack);
 
             loopOutputStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: false) { HorizontalAlignment = EHorizontalAlignment.Left });
             loopOutputStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: false) { HorizontalAlignment = EHorizontalAlignment.Left });
@@ -183,8 +199,9 @@ namespace Stompbox
 
             topUIStack.Children.Add(new GainPluginInterface(StompboxClient.Instance.PluginFactory.CreatePlugin("Master")));
 
-            tunerWrapper.Child = new TunerInterface(StompboxClient.Instance.PluginFactory.CreatePlugin("Tuner"));
-            audioFilePlayerWrapper.Child = new AudioFilePlayerInterface(StompboxClient.Instance.PluginFactory.CreatePlugin("AudioFilePlayer"));
+            // Stretched to the column's width (the wider of the two)
+            tunerWrapper.Child = new TunerInterface(StompboxClient.Instance.PluginFactory.CreatePlugin("Tuner")) { HorizontalAlignment = EHorizontalAlignment.Stretch };
+            audioFilePlayerWrapper.Child = new AudioFilePlayerInterface(StompboxClient.Instance.PluginFactory.CreatePlugin("AudioFilePlayer")) { HorizontalAlignment = EHorizontalAlignment.Stretch };
 
             inputChainDisplay.SetChain(StompboxClient.Instance.GetChain("Input"));
             fxLoopDisplay.SetChain(StompboxClient.Instance.GetChain("FxLoop"));

@@ -30,10 +30,8 @@ namespace Stompbox
 
             if (!miniMode)
             {
-                UIImage image = Layout.Current.GetImage(name + "Chain");
-
-                if (image != null)
-                    mainHStack.Children.Add(new ImageElement(image) { VerticalAlignment = EVerticalAlignment.Center, Color = Layout.Current.Theme.MutedText });
+                if (Layout.Current.GetImage(name + "Chain") != null)
+                    mainHStack.Children.Add(new ShadowedImage(name + "Chain") { VerticalAlignment = EVerticalAlignment.Center });
             }
 
             pluginStack = new HorizontalStack() { ChildSpacing = 0, VerticalAlignment = EVerticalAlignment.Stretch };
@@ -47,16 +45,7 @@ namespace Stompbox
 
             dragDropHandler.DragCompleteAction = delegate (object dropObject)
             {
-                PluginInterface dropInterface = dropObject as PluginInterface;
-
-                if (dropInterface.ChainDisplay != this)
-                {
-                    dropInterface.ChainDisplay.UpdateChain();
-
-                    dropInterface.ChainDisplay = this;
-                }
-
-                UpdateChain();
+                PluginDropped(dropObject as PluginInterface);
             };
 
             mainHStack.Children.Add(addPluginButton = new TextButton("Add\n" + name)
@@ -65,6 +54,59 @@ namespace Stompbox
                 VerticalAlignment = EVerticalAlignment.Stretch,
                 ClickAction = AddPlugin
             });
+
+            // A plugin dropped on the add button goes at the end of the chain
+            addPluginButton.DragDropHandler = new ChainEndDropHandler(this, addPluginButton);
+        }
+
+        // A plugin was moved into this chain (or within it): the chain it came from and this one are sent again
+        void PluginDropped(PluginInterface dropInterface)
+        {
+            if (dropInterface.ChainDisplay != this)
+            {
+                dropInterface.ChainDisplay.UpdateChain();
+
+                dropInterface.ChainDisplay = this;
+            }
+
+            UpdateChain();
+        }
+
+        /// <summary>Moves a plugin dragged from a chain to the end of this one.</summary>
+        public void DropAtEnd(UIElement dragElement, PluginInterface dropInterface)
+        {
+            (dragElement as ListUIElement)?.Children.Remove(dropInterface);
+
+            pluginStack.Children.Add(dropInterface);
+
+            PluginDropped(dropInterface);
+
+            Layout.Current.UpdateLayout();
+        }
+
+        // Takes plugins dropped on a chain's add button
+        class ChainEndDropHandler : DragDropHandler
+        {
+            PluginChainDisplay chain;
+            UIElement button;
+
+            public ChainEndDropHandler(PluginChainDisplay chain, UIElement button)
+            {
+                this.chain = chain;
+                this.button = button;
+            }
+
+            public override UIElement AcceptsDrop(UIElement dragElement, object dropObject, in Touch touch)
+            {
+                return (dropObject is PluginInterface) ? button : null;
+            }
+
+            public override bool HandleDrop(UIElement dragElement, object dropObject, in Touch touch)
+            {
+                chain.DropAtEnd(dragElement, dropObject as PluginInterface);
+
+                return true;
+            }
         }
 
         public void UpdateChain()
@@ -230,6 +272,12 @@ namespace Stompbox
 
     public class PluginInterfaceBase : UIElementWrapper
     {
+        /// <summary>
+        /// The width a plugin's drop-downs ask for, whatever their current value; stretched, they grow when the plugin is
+        /// wider (a stretched element takes the room it's given).
+        /// </summary>
+        public const float DropDownWidth = 120;
+
         public IAudioPlugin Plugin { get; private set; }
         public Action ClickAction { get; set; }
         public bool ShowOutputParameters { get; set; } = true;
@@ -372,7 +420,11 @@ namespace Stompbox
 
                     dial.SetDialColor(foregroundColor);
 
-                    dial.SetPointerColor(((foregroundColor.R + foregroundColor.G + foregroundColor.B) / 3) > 128 ? UIColor.Black : UIColor.White);
+                    // Black on light dials, white on dark ones
+                    UIColor contrastColor = ((foregroundColor.R + foregroundColor.G + foregroundColor.B) / 3) > 128 ? UIColor.Black : UIColor.White;
+
+                    dial.SetPointerColor(contrastColor);
+                    dial.SetRingColor(contrastColor);
 
                     dial.SetValue(parameter.NormalizedValue);
 
@@ -437,6 +489,7 @@ namespace Stompbox
         {
             DropDown<int> dropDown = new DropDown<int>
             {
+                DesiredWidth = DropDownWidth,
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
                 VerticalAlignment = EVerticalAlignment.Top
             };
@@ -486,6 +539,7 @@ namespace Stompbox
 
             DropDown<int> dropDown = new DropDown<int>
             {
+                DesiredWidth = DropDownWidth,
                 HorizontalAlignment = EHorizontalAlignment.Stretch
             };
 
@@ -739,7 +793,7 @@ namespace Stompbox
 
             if (showOptionsMenu)
             {
-                ImageButton menuButton = new ImageButton("MoreButton")
+                PluginMenuButton menuButton = new PluginMenuButton(foregroundColor)
                 {
                     HorizontalAlignment = EHorizontalAlignment.Right,
                     VerticalAlignment = EVerticalAlignment.Bottom
@@ -1120,7 +1174,7 @@ namespace Stompbox
 
             base.AddControls(controlDock);
 
-            levelDisplay = new AudioLevelDisplay() { DesiredHeight = 133, DesiredWidth = 18, VerticalAlignment = EVerticalAlignment.Center };
+            levelDisplay = new AudioLevelDisplay() { VerticalAlignment = EVerticalAlignment.Center };
 
             stack.Children.Add(levelDisplay);
         }
@@ -1233,9 +1287,10 @@ namespace Stompbox
 
             byte alpha = (byte)(255 * opacity);
 
-            FillColor = WithAlpha(theme.Surface, alpha);
+            // Black on white, to stand out over the plugins and the background
+            FillColor = WithAlpha(UIColor.White, alpha);
             BorderColor = WithAlpha(theme.Border, alpha);
-            textBlock.TextColor = WithAlpha(theme.Text, alpha);
+            textBlock.TextColor = WithAlpha(UIColor.Black, alpha);
 
             Layout.Current.AddDirtyRect(LayoutBounds);
         }
@@ -1264,6 +1319,7 @@ namespace Stompbox
 
             dropDown = new DropDown<int>
             {
+                DesiredWidth = PluginInterfaceBase.DropDownWidth,
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
                 MaxVisibleItems = 16,
                 NoSelectionText = "---"
@@ -1328,7 +1384,9 @@ namespace Stompbox
         public Action<float> ValueChangedAction { get; set; }
 
         ImageElement body;
+        ImageElement ring;
         RotatingImageElement pointer;
+        UIColor ringColor = UIColor.White;
         float currentValue;
 
         public ParameterDial()
@@ -1342,8 +1400,14 @@ namespace Stompbox
             body = new ImageElement("DialBody") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center };
             Children.Add(body);
 
+            // Shown on hover and while dragging (transparent otherwise: a hidden element isn't laid out)
+            ring = new ImageElement("DialRing") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center };
+            Children.Add(ring);
+
             pointer = new RotatingImageElement("DialPointer") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center, Color = UIColor.Black };
             Children.Add(pointer);
+
+            UpdateRing();
 
             SetValue(DefaultValue);
         }
@@ -1356,6 +1420,32 @@ namespace Stompbox
         public void SetPointerColor(UIColor color)
         {
             pointer.Color = color;
+        }
+
+        /// <summary>The highlight ring's color: one that stands out on the body (light on dark dials, dark on light).</summary>
+        public void SetRingColor(UIColor color)
+        {
+            ringColor = color;
+
+            UpdateRing();
+        }
+
+        public override void HandleMouseOverChanged(bool isOver, in System.Numerics.Vector2 lastPosition, in System.Numerics.Vector2 position)
+        {
+            UpdateRing();
+        }
+
+        // How strongly the ring shows (of 255)
+        const byte RingAlpha = 218;
+
+        // The ring shows, faintly, while the mouse is over the dial or it's being dragged (a changed color is redrawn)
+        void UpdateRing()
+        {
+            UIColor color = ringColor;
+
+            color.A = (IsMouseOver || HaveTouchCapture) ? RingAlpha : (byte)0;
+
+            ring.Color = color;
         }
 
         public void SetValue(float value)
@@ -1380,6 +1470,8 @@ namespace Stompbox
                 case ETouchState.Pressed:
                     CaptureTouch(touch);
                     touchStartValue = currentValue;
+
+                    UpdateRing();
                     break;
                 case ETouchState.Moved:
                 case ETouchState.Held:
@@ -1402,6 +1494,8 @@ namespace Stompbox
                 case ETouchState.Released:
                 case ETouchState.Invalid:
                     ReleaseTouch();
+
+                    UpdateRing();
                     break;
                 default:
                     break;
@@ -1448,6 +1542,47 @@ namespace Stompbox
         }
     }
 
+    /// <summary>
+    /// A plugin's menu button: just its "..." image, no frame, in the plugin's foreground color (dark on light plugins,
+    /// light on dark ones). Faint until the mouse is over it.
+    /// </summary>
+    public class PluginMenuButton : Button
+    {
+        // How strongly the dots show (of 255) without and with the mouse over them
+        const byte IdleAlpha = 200;
+        const byte HoverAlpha = 255;
+
+        ImageElement image;
+        UIColor color;
+
+        public PluginMenuButton(UIColor color)
+        {
+            this.color = color;
+
+            image = new ImageElement("MoreButton");
+
+            PressedElement = image;
+            UnpressedElement = image;
+
+            UpdateColor();
+        }
+
+        public override void HandleMouseOverChanged(bool isOver, in System.Numerics.Vector2 lastPosition, in System.Numerics.Vector2 position)
+        {
+            UpdateColor();
+        }
+
+        // A changed color is redrawn
+        void UpdateColor()
+        {
+            UIColor shown = color;
+
+            shown.A = IsMouseOver ? HoverAlpha : IdleAlpha;
+
+            image.Color = shown;
+        }
+    }
+
     /// <summary>An on/off lamp switch.</summary>
     public class PowerButton : Button
     {
@@ -1464,8 +1599,17 @@ namespace Stompbox
     /// A level meter: segments lit from the bottom up to the level (logarithmic), green, then orange from
     /// <see cref="WarnLevel"/> and red when clipping, held for a moment.
     /// </summary>
+    /// <summary>
+    /// A level meter: the meter image (segments in a thin black border; its size is the meter's), lit from the bottom up
+    /// to the level, over darker unlit segments and the gaps' gray.
+    /// </summary>
     public class AudioLevelDisplay : Dock
     {
+        // The gaps (20% lightness), the unlit segments a little lighter, and the lit ones a softer green than pure
+        static readonly UIColor GapColor = new UIColor(51, 51, 51);
+        static readonly UIColor UnlitColor = new UIColor(77, 77, 77);
+        static readonly UIColor LevelColor = new UIColor(70, 200, 70);
+
         public double WarnLevel { get; set; }
 
         ImageElement activeLevelImage;
@@ -1475,20 +1619,21 @@ namespace Stompbox
         public AudioLevelDisplay()
         {
             WarnLevel = 0.8f;
-            BackgroundColor = UIColor.Black;
-            HorizontalAlignment = EHorizontalAlignment.Stretch;
-            VerticalAlignment = EVerticalAlignment.Stretch;
+            HorizontalAlignment = EHorizontalAlignment.Left;
+            VerticalAlignment = EVerticalAlignment.Top;
+
+            // The gaps (transparent in the image)
+            BackgroundColor = GapColor;
 
             Children.Add(new ImageElement("LevelDisplay")
             {
-                Color = new UIColor(20, 20, 20),
+                Color = UnlitColor,
             });
 
             activeLevelImage = new ImageElement("LevelDisplay")
             {
-                HorizontalAlignment = EHorizontalAlignment.Stretch,
                 VerticalAlignment = EVerticalAlignment.Bottom,
-                Color = UIColor.Green,
+                Color = LevelColor,
             };
             activeLevelImage.Visible = false;
             Children.Add(activeLevelImage);
@@ -1504,7 +1649,7 @@ namespace Stompbox
                 clip -= 0.1;
 
                 if (clip <= 0)
-                    activeLevelImage.Color = UIColor.Green;
+                    activeLevelImage.Color = LevelColor;
             }
 
             if (value >= 1.0)
@@ -1531,7 +1676,9 @@ namespace Stompbox
                     height = activeLevelImage.Image.Height;
 
                 activeLevelImage.SourceRectangle = new Rectangle(0, activeLevelImage.Image.Height - height, activeLevelImage.Image.Width, height);
-                activeLevelImage.DesiredHeight = ContentBounds.Height * (float)logLevel;
+
+                // The cropped image at its own size, so the segments stay on whole pixels
+                activeLevelImage.DesiredHeight = height / activeLevelImage.Image.Density;
                 activeLevelImage.Visible = (logLevel > 0);
 
                 UpdateContentLayout();

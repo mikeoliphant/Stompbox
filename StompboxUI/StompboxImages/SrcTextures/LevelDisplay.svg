@@ -1,37 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="12" height="132" viewBox="0 0 12 132">
-  <!-- A level meter's segments: 33 bars 3 units high with 1-unit gaps, tinted with the level's color. Drawn
-       from the bottom up to the level (the image is cropped). -->
-  <rect x="0" y="1" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="5" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="9" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="13" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="17" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="21" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="25" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="29" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="33" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="37" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="41" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="45" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="49" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="53" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="57" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="61" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="65" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="69" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="73" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="77" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="81" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="85" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="89" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="93" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="97" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="101" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="105" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="109" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="113" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="117" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="121" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="125" width="12" height="3" fill="#ffffff"/>
-  <rect x="0" y="129" width="12" height="3" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="135" viewBox="0 0 20 135">
+  <!-- A level meter: 22 bars 3 units high with 3-unit gaps (gaps at the top and bottom too), between thin black
+       edges on the left and right. The bars are white, tinted with the level's color; the edges stay black (a
+       tint multiplies them); the gaps are transparent, over the meter's background. Soft edges: a 1-unit band at
+       partial opacity around each bar and inside the black edges (the renderer skips blurs under a pixel). Drawn
+       from the bottom up to the level (the image is cropped). Generated. -->
+  <rect x="1" y="0" width="1" height="135" fill="#000000" opacity="0.35"/>
+  <rect x="18" y="0" width="1" height="135" fill="#000000" opacity="0.35"/>
+  <rect x="2" y="2" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="3" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="3" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="8" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="9" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="9" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="14" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="15" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="15" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="20" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="21" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="21" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="26" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="27" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="27" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="32" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="33" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="33" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="38" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="39" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="39" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="44" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="45" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="45" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="50" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="51" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="51" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="56" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="57" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="57" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="62" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="63" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="63" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="68" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="69" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="69" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="74" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="75" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="75" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="80" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="81" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="81" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="86" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="87" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="87" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="92" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="93" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="93" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="98" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="99" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="99" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="104" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="105" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="105" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="110" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="111" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="111" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="116" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="117" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="117" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="122" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="123" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="123" width="16" height="3" fill="#ffffff"/>
+  <rect x="2" y="128" width="16" height="5" fill="#ffffff" opacity="0.35"/>
+  <rect x="1" y="129" width="18" height="3" fill="#ffffff" opacity="0.35"/>
+  <rect x="2" y="129" width="16" height="3" fill="#ffffff"/>
+  <rect x="0" y="0" width="1" height="135" fill="#000000"/>
+  <rect x="19" y="0" width="1" height="135" fill="#000000"/>
 </svg>

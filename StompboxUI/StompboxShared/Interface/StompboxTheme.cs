@@ -1,0 +1,30 @@
+﻿using UILayout;
+
+namespace Stompbox
+{
+    /// <summary>
+    /// Stompbox's colors on top of UILayout's default theme: a lighter background and outlines, a darker fill inside
+    /// frames, a gray accent (hover and open borders, the chosen item) and a gray accent fill (slider fills) that stay in
+    /// the background next to the plugins' own colors. Applied by each layout as it's made, before any element reads the theme.
+    /// </summary>
+    public static class StompboxTheme
+    {
+        public static void Apply(UITheme theme)
+        {
+            // UILayout's (28, 30, 35), 20% lighter four times
+            theme.Background = new UIColor(59, 62, 72);
+
+            // Inside frames (buttons, drop-downs, text boxes, popups): UILayout's (42, 46, 54), 20% darker
+            theme.Surface = new UIColor(34, 37, 43);
+
+            // Frame outlines: UILayout's (74, 80, 90), 20% lighter twice
+            theme.Border = new UIColor(107, 115, 130);
+
+            // Gray, between the border and the text, instead of UILayout's blue
+            theme.Accent = new UIColor(200, 200, 200);
+
+            // Slider fills: a mid gray, apart from the dark unfilled track and from light plugin colors
+            theme.AccentFill = new UIColor(120, 120, 120);
+        }
+    }
+}

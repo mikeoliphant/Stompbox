@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <!-- A dial's highlight ring on the body's edge (radius 24), shown on hover and while dragging. Tinted to contrast
+       with the body (light on dark dials, dark on light ones). The line ends at the body's edge (a hair past it), so none
+       of the body shows outside it and nothing spills onto the background; its inner side is soft: a band at partial opacity (the renderer skips blurs under a
+       pixel), about a pixel wide at the dial's size (42 units of 56, so 1.33 units). Same size as DialBody. -->
+  <circle cx="28" cy="28" r="21.33" fill="none" stroke="#ffffff" stroke-width="1.33" opacity="0.35"/>
+  <circle cx="28" cy="28" r="23.05" fill="none" stroke="#ffffff" stroke-width="2.1"/>
+</svg>

@@ -16,6 +16,8 @@ namespace Stompbox
 
             // The combined sheets (UILayout's and Stompbox's images), built into the plugin or app this is compiled into
             ImageAssembly = typeof(StompboxLayout).Assembly;
+
+            StompboxTheme.Apply(Theme);
         }
 
         public override void SetHost(MonoGameHost host)
