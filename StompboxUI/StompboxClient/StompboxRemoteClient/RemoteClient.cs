@@ -7,7 +7,11 @@ namespace StompboxAPI
 {
     public class RemoteClient : StompboxClient
     {
-        public static new RemoteClient Instance { get { return StompboxClient.Instance as RemoteClient;  } }
+        // A remote app makes its client first: its plugins and parameters reach it through here
+        public static new RemoteClient Instance
+        {
+            get { return StompboxClient.Instance as RemoteClient ?? throw new InvalidOperationException("No RemoteClient has been made"); }
+        }
 
         public bool SuppressCommandUpdates { get; set; }
 
@@ -20,11 +24,11 @@ namespace StompboxAPI
             {
                 foreach (string slot in slotPlugins.Keys)
                 {
-                    string pluginID = GetSlotPlugin(slot);
+                    string? pluginID = GetSlotPlugin(slot);
 
                     if (pluginID != null)
                     {
-                        IAudioPlugin plugin = GetPluginDefinition(pluginID);
+                        IAudioPlugin? plugin = GetPluginDefinition(pluginID);
 
                         if (plugin != null)
                         {
@@ -84,7 +88,7 @@ namespace StompboxAPI
             };
         }
 
-        Action<bool> connectCallback;
+        Action<bool>? connectCallback;
 
         public override void Connect(string serverName, int port, Action<bool> connectCallback)
         {
@@ -116,13 +120,13 @@ namespace StompboxAPI
 
                 RequestConfigDump();
 
-                connectCallback(true);
+                connectCallback?.Invoke(true);
             }
             else
             {
                 Debug("Connect failed");
 
-                connectCallback(false);
+                connectCallback?.Invoke(false);
             }
         }
 
@@ -183,12 +187,12 @@ namespace StompboxAPI
             return protocolClient.PluginNames;
         }
 
-        public override IAudioPlugin GetPluginDefinition(string pluginName)
+        public override IAudioPlugin? GetPluginDefinition(string pluginName)
         {
             return protocolClient.GetPluginDefinition(pluginName);
         }
 
-        public override IAudioPlugin CreatePlugin(string pluginName, string pluginID)
+        public override IAudioPlugin? CreatePlugin(string pluginName, string pluginID)
         {
             return protocolClient.CreateNewPlugin(pluginName, pluginID);
         }
@@ -242,12 +246,12 @@ namespace StompboxAPI
 
             string cmd = "SetPluginSlot " + slotName + " " + pluginID;
 
-            StompboxClient.Instance.SendCommand(cmd);
+            SendCommand(cmd);
         }
 
-        public override string GetSlotPlugin(string slotName)
+        public override string? GetSlotPlugin(string slotName)
         {
-            string pluginID;
+            string? pluginID;
 
             if (slotPlugins.TryGetValue(slotName, out pluginID))
             {

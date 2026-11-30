@@ -24,7 +24,8 @@ namespace StompboxAPITest
 
             var tuner = client.PluginFactory.CreatePlugin("Tuner");
 
-            tuner.Enabled = true;
+            if (tuner != null)
+                tuner.Enabled = true;
         }
     }
 }

@@ -45,7 +45,7 @@ namespace StompboxAPI
         {
             this.nativePlugin = nativePlugin;
 
-            ID = Marshal.PtrToStringAnsi(NativeApi.GetPluginID(nativePlugin));
+            ID = NativeApi.GetString(NativeApi.GetPluginID(nativePlugin));
 
             foreach (PluginParameter parameter in Parameters)
             {
@@ -55,14 +55,14 @@ namespace StompboxAPI
             ObservableCollection<PluginParameter> newParameters = new ObservableCollection<PluginParameter>();
 
             if (String.IsNullOrEmpty(Name))
-                Name = Marshal.PtrToStringAnsi(NativeApi.GetPluginName(nativePlugin));
+                Name = NativeApi.GetString(NativeApi.GetPluginName(nativePlugin));
 
-            Description = Marshal.PtrToStringAnsi(NativeApi.GetPluginDescription(nativePlugin));
-            Category = Marshal.PtrToStringAnsi(NativeApi.GetPluginCategory(nativePlugin));
+            Description = NativeApi.GetString(NativeApi.GetPluginDescription(nativePlugin));
+            Category = NativeApi.GetString(NativeApi.GetPluginCategory(nativePlugin));
 
             IsUserSelectable = NativeApi.GetPluginIsUserSelectable(nativePlugin);
 
-            string backgroundColor = Marshal.PtrToStringAnsi(NativeApi.GetPluginBackgroundColor(nativePlugin));
+            string backgroundColor = NativeApi.GetString(NativeApi.GetPluginBackgroundColor(nativePlugin));
 
             if (!string.IsNullOrEmpty(backgroundColor))
             {
@@ -70,7 +70,7 @@ namespace StompboxAPI
                 //PaintColor = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(backgroundColor);
             }
 
-            string foregroundColor = Marshal.PtrToStringAnsi(NativeApi.GetPluginForegroundColor(nativePlugin));
+            string foregroundColor = NativeApi.GetString(NativeApi.GetPluginForegroundColor(nativePlugin));
 
             if (!string.IsNullOrEmpty(foregroundColor))
             {
@@ -83,24 +83,24 @@ namespace StompboxAPI
             { 
                 IntPtr nativeParameter = NativeApi.GetPluginParameter(nativePlugin, i);
 
-                string paramName = Marshal.PtrToStringAnsi(NativeApi.GetParameterName(nativeParameter));
+                string paramName = NativeApi.GetString(NativeApi.GetParameterName(nativeParameter));
                 EParameterType paramType = (EParameterType)NativeApi.GetParameterType(nativeParameter);
 
-                string filePath = null;
+                string? filePath = null;
 
                 if (paramType == EParameterType.File)
                 {
                     filePath = Marshal.PtrToStringAnsi(NativeApi.GetParameterFilePath(nativeParameter));
                 }
 
-                String[] enumValues = null;
+                String[]? enumValues = null;
 
                 if ((paramType == EParameterType.Enum) || (paramType == EParameterType.File))
                 {
                     enumValues = NativeApi.GetListFromStringVector(NativeApi.GetParameterEnumValues(nativeParameter)).ToArray();
                 }
 
-                int[] intValues = null;
+                int[]? intValues = null;
 
                 if (paramType == EParameterType.Int)
                 {
@@ -123,7 +123,7 @@ namespace StompboxAPI
                     Plugin = this,
                     nativeParameter = nativeParameter,
                     Name = paramName,
-                    Description = Marshal.PtrToStringAnsi(NativeApi.GetParameterDescription(nativeParameter)),
+                    Description = NativeApi.GetString(NativeApi.GetParameterDescription(nativeParameter)),
                     MinValue = NativeApi.GetParameterMinValue(nativeParameter),
                     MaxValue = NativeApi.GetParameterMaxValue(nativeParameter),
                     DefaultValue = NativeApi.GetParameterDefaultValue(nativeParameter),
@@ -134,7 +134,7 @@ namespace StompboxAPI
                     CanSyncToHostBPM = NativeApi.GetParameterCanSyncToHostBPM(nativeParameter),
                     HostBPMSyncNumerator = NativeApi.GetParameterBPMSyncNumerator(nativeParameter),
                     HostBPMSyncDenominator = NativeApi.GetParameterBPMSyncDenominator(nativeParameter),
-                    ValueFormat = Marshal.PtrToStringAnsi(NativeApi.GetParameterDisplayFormat(nativeParameter)),
+                    ValueFormat = NativeApi.GetString(NativeApi.GetParameterDisplayFormat(nativeParameter)),
                     FilePath = filePath,
                     EnumValues = enumValues,
                     IntValues = intValues,

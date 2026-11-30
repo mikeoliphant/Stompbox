@@ -24,7 +24,7 @@ namespace Stompbox
             loadedPlugins[plugin.ID] = plugin;
         }
 
-        public IAudioPlugin GetPlugin(string id)
+        public IAudioPlugin? GetPlugin(string id)
         {
             if (!loadedPlugins.ContainsKey(id))
                 return null;
@@ -32,7 +32,7 @@ namespace Stompbox
             return loadedPlugins[id];
         }
 
-        public IAudioPlugin GetPluginDefinition(string name)
+        public IAudioPlugin? GetPluginDefinition(string name)
         {
             if (loadedPlugins.ContainsKey(name))
                 return loadedPlugins[name];
@@ -40,12 +40,12 @@ namespace Stompbox
             return StompboxClient.CreatePlugin(name, name);
         }
 
-        public IAudioPlugin CreateNewPlugin(string name)
+        public IAudioPlugin? CreateNewPlugin(string name)
         {
             return CreatePlugin(name, null);
         }
 
-        public IAudioPlugin CreatePlugin(string id)
+        public IAudioPlugin? CreatePlugin(string? id)
         {
             if (id == null)
                 return null;
@@ -61,9 +61,9 @@ namespace Stompbox
             return CreatePlugin(name, id);
         }
 
-        public IAudioPlugin CreatePlugin(string name, string id)
+        public IAudioPlugin? CreatePlugin(string name, string? id)
         {
-            IAudioPlugin newPlugin = null;
+            IAudioPlugin? newPlugin = null;
 
             if (id == null)
             {
@@ -85,10 +85,10 @@ namespace Stompbox
 
             newPlugin = StompboxClient.CreatePlugin(name, id);
 
-            loadedPlugins[id] = newPlugin;
-
             if (newPlugin != null)
             {
+                loadedPlugins[id] = newPlugin;
+
                 StompboxClient.Debug("New plugin: " + newPlugin.Name + "[" + newPlugin.ID + "]");
             }
 

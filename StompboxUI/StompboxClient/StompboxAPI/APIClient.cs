@@ -122,12 +122,12 @@ namespace StompboxAPI
             return processor.GetAllPlugins();
         }
 
-        public override IAudioPlugin GetPluginDefinition(string pluginName)
+        public override IAudioPlugin? GetPluginDefinition(string pluginName)
         {
             return PluginFactory.GetPluginDefinition(pluginName);
         }
 
-        public override IAudioPlugin CreatePlugin(string pluginName, string pluginID)
+        public override IAudioPlugin? CreatePlugin(string pluginName, string pluginID)
         {
             return processor.CreatePlugin(pluginID);
         }
@@ -151,7 +151,7 @@ namespace StompboxAPI
             return chain;
         }
 
-        public override string GetSlotPlugin(string slotName)
+        public override string? GetSlotPlugin(string slotName)
         {
             return processor.GetPluginSlot(slotName);
         }

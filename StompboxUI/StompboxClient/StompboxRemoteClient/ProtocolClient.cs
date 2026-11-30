@@ -30,7 +30,7 @@ namespace StompboxAPI
             CultureInfo.DefaultThreadCurrentUICulture = culture;
         }
 
-        public IAudioPlugin GetPluginDefinition(string pluginName)
+        public IAudioPlugin? GetPluginDefinition(string pluginName)
         {
             if (pluginDefs.ContainsKey(pluginName))
                 return pluginDefs[pluginName];
@@ -162,9 +162,10 @@ namespace StompboxAPI
                                 {
                                     string pluginID = cmdWords[i + 2];
 
-                                    IAudioPlugin plugin = StompboxClient.PluginFactory.CreatePlugin(pluginID);
+                                    IAudioPlugin? plugin = StompboxClient.PluginFactory.CreatePlugin(pluginID);
 
-                                    plugins.Add(plugin);
+                                    if (plugin != null)
+                                        plugins.Add(plugin);
                                 }
 
                                 StompboxClient.SetChain(cmdWords[1], plugins);
@@ -182,7 +183,7 @@ namespace StompboxAPI
                         case "SetParam":
                             if (cmdWords.Length > 3)
                             {
-                                IAudioPlugin plugin = StompboxClient.PluginFactory.CreatePlugin(cmdWords[1]);
+                                IAudioPlugin? plugin = StompboxClient.PluginFactory.CreatePlugin(cmdWords[1]);
 
                                 if (plugin != null)
                                 {
@@ -213,7 +214,7 @@ namespace StompboxAPI
                                                 {
                                                     int pos = 0;
 
-                                                    foreach (string enumValue in parameter.EnumValues)
+                                                    foreach (string enumValue in parameter.EnumValues ?? [])
                                                     {
                                                         if (enumValue == cmdWords[3])
                                                         {
@@ -229,7 +230,7 @@ namespace StompboxAPI
                                                 {
                                                     int pos = 0;
 
-                                                    foreach (string enumValue in parameter.EnumValues)
+                                                    foreach (string enumValue in parameter.EnumValues ?? [])
                                                     {
                                                         if (enumValue == cmdWords[3])
                                                         {

@@ -19,7 +19,7 @@ namespace Stompbox
     {
         public static List<BPMSync> Timings;
 
-        public string Name { get; set; }
+        public string Name { get; set; } = "";
         public int Numerator { get; set; }
         public int Denomenator { get; set; }
 
@@ -93,9 +93,9 @@ namespace Stompbox
 
     public class PluginParameter
     {
-        public IAudioPlugin Plugin { get; set; }
-        public string Name { get; set; }
-        public string Description { get; set; }
+        public IAudioPlugin? Plugin { get; set; }
+        public string Name { get; set; } = "";
+        public string Description { get; set; } = "";
         public string ValueFormat { get; set; }
         public float MinValue { get; set; }
         public float MaxValue { get; set; }
@@ -121,9 +121,12 @@ namespace Stompbox
             }
         }
         public string DisplayValue { get { return String.Format(ValueFormat, Value); } }
-        public String FilePath { get; set; } = null;
-        public String[] EnumValues { get; set; }
-        public int[] IntValues { get; set; }
+        // Set for file parameters only
+        public String? FilePath { get; set; }
+        // Set for enum and file parameters only
+        public String[]? EnumValues { get; set; }
+        // Set for int parameters only
+        public int[]? IntValues { get; set; }
         public int IntValue
         {
             get
@@ -135,9 +138,9 @@ namespace Stompbox
                 Value = value;
             }
         }
-        public Func<float> GetValue { get; set; }
-        public Action<float> SetValue { get; set; }
-        public Action UpdateBPMSync { get; set; }
+        public Func<float>? GetValue { get; set; }
+        public Action<float>? SetValue { get; set; }
+        public Action? UpdateBPMSync { get; set; }
 
         double value;
 
@@ -187,18 +190,18 @@ namespace Stompbox
         double ParameterTextSize { get; set; }
         string DialStyle { get; set; }
         ObservableCollection<PluginParameter> Parameters { get; set; }
-        PluginParameter EnumParameter { get; set; }
-        Action<bool> SetEnabled { get; set; }
+        PluginParameter? EnumParameter { get; set; }
+        Action<bool>? SetEnabled { get; set; }
 
-        PluginParameter GetParameter(string parameterName);
+        PluginParameter? GetParameter(string parameterName);
     }
 
     public class AudioPluginBase : IAudioPlugin
     {
-        public String Name { get; set; }
-        public String ID { get; set; }
-        public String Description { get; set; }
-        public String Category { get; set; }
+        public String Name { get; set; } = "";
+        public String ID { get; set; } = "";
+        public String Description { get; set; } = "";
+        public String Category { get; set; } = "";
         public virtual bool Enabled
         {
             get
@@ -217,16 +220,16 @@ namespace Stompbox
         public String ForegroundColor { get; set; }
         public bool IsUserSelectable { get; set; }
         public double ParameterTextSize { get; set; }
-        public string DialStyle { get; set; }
+        public string DialStyle { get; set; } = "";
         public bool EnabledIsSwitchable { get; set; }
         public ObservableCollection<PluginParameter> Parameters { get; set; }
-        public PluginParameter EnumParameter { get; set; }
-        public Action<bool> SetEnabled { get; set; }
+        public PluginParameter? EnumParameter { get; set; }
+        public Action<bool>? SetEnabled { get; set; }
 
         protected bool enabled;
         float outputValue;
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
         protected bool initialized = false;
 
         public AudioPluginBase()
@@ -244,7 +247,7 @@ namespace Stompbox
             return ID; 
         }
 
-        public PluginParameter GetParameter(string parameterName)
+        public PluginParameter? GetParameter(string parameterName)
         {
             foreach (PluginParameter parameter in Parameters)
             {

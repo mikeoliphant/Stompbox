@@ -204,21 +204,28 @@ namespace StompboxAPI
 
 
 
+        // Empty for no vector
         public static List<string> GetListFromStringVector(IntPtr strVec)
         {
-            if (strVec == IntPtr.Zero)
-                return null;
-
             List<string> list = new();
+
+            if (strVec == IntPtr.Zero)
+                return list;
 
             uint size = NativeApi.GetStringVectorSize(strVec);
 
             for (uint i = 0; i < size; i++)
             {
-                list.Add(Marshal.PtrToStringAnsi(NativeApi.GetStringVectorValue(strVec, i)));
+                list.Add(GetString(NativeApi.GetStringVectorValue(strVec, i)));
             }
 
             return list;
+        }
+
+        // A string the engine keeps (a name, a description): empty for none
+        public static string GetString(IntPtr str)
+        {
+            return Marshal.PtrToStringAnsi(str) ?? "";
         }
     }
 }

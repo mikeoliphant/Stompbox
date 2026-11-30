@@ -10,16 +10,17 @@ namespace StompboxAPI
     {
         public bool Running { get; private set; }
         public bool Connected { get; private set; }
-        public string LastError { get; private set; }
+        public string LastError { get; private set; } = "";
 
-        TcpClient client;
-        NetworkStream stream;
-        Thread runThread = null;
+        // Made by Start
+        TcpClient? client;
+        NetworkStream? stream;
+        Thread? runThread = null;
 
-        public Action<String> LineHandler { get; set; }
-        public Action<String> DebugAction { get; set; }
+        public Action<String>? LineHandler { get; set; }
+        public Action<String>? DebugAction { get; set; }
 
-        Action<bool> resultCallback = null;
+        Action<bool>? resultCallback = null;
 
         public NetworkClient()
         {
@@ -33,33 +34,37 @@ namespace StompboxAPI
             {
                 Debug("** Connecting to " + serverName + ":" + port);
 
-                client = new TcpClient();
+                TcpClient newClient = new TcpClient();
 
-                var connectionTask = client.ConnectAsync(serverName, port).ContinueWith(task =>
+                client = newClient;
+
+                var connectionTask = newClient.ConnectAsync(serverName, port).ContinueWith(task =>
                     {
-                        return task.IsFaulted ? null : client;
+                        return task.IsFaulted ? null : newClient;
                     }, TaskContinuationOptions.ExecuteSynchronously);
                 var timeoutTask = Task.Delay(5000)
-                    .ContinueWith<TcpClient>(task => null, TaskContinuationOptions.ExecuteSynchronously);
+                    .ContinueWith<TcpClient?>(task => null, TaskContinuationOptions.ExecuteSynchronously);
                 var resultTask = Task.WhenAny(connectionTask, timeoutTask).Unwrap();
 
                 var resultTcpClient = resultTask.GetAwaiter().GetResult();
 
-                if (client.Connected)
+                if (newClient.Connected)
                 {
-                    stream = client.GetStream();
+                    NetworkStream newStream = newClient.GetStream();
+
+                    stream = newStream;
 
                     Connected = true;
 
                     Debug("** Connected!");
 
-                    runThread = new Thread(RunServer);
-                    runThread.Start();                    
+                    runThread = new Thread(() => RunServer(newClient, newStream));
+                    runThread.Start();
                 }
 
-                resultCallback(client.Connected);
+                resultCallback(newClient.Connected);
 
-                return client.Connected;
+                return newClient.Connected;
             }
             catch (Exception ex)
             {
@@ -81,7 +86,7 @@ namespace StompboxAPI
 
         public void Stop()
         {
-            client.Close();
+            client?.Close();
 
             if (runThread != null)
                 runThread.Join();
@@ -89,7 +94,9 @@ namespace StompboxAPI
 
         public void SendData(String data)
         {
-            if (!Running)
+            NetworkStream? stream = this.stream;
+
+            if (!Running || (stream == null))
                 return;
 
             try
@@ -103,7 +110,7 @@ namespace StompboxAPI
             }
         }
 
-        void RunServer()
+        void RunServer(TcpClient client, NetworkStream stream)
         {
             try
             {
@@ -111,11 +118,11 @@ namespace StompboxAPI
                 {
                     Running = true;
 
-                    resultCallback(true);  // Do this here to make sure we don't send any messages before we are ready to get the response
+                    resultCallback?.Invoke(true);  // Do this here to make sure we don't send any messages before we are ready to get the response
 
                     do
                     {
-                        string line = reader.ReadLine();
+                        string? line = reader.ReadLine();
 
                         if (String.IsNullOrEmpty(line))
                         {

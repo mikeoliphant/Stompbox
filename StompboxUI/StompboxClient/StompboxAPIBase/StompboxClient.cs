@@ -11,18 +11,18 @@ namespace Stompbox
     public class MidiCCMapEntry
     {
         public int CCNumber { get; set; }
-        public string PluginName { get; set; }
-        public string PluginParameter { get; set; }
+        public string PluginName { get; set; } = "";
+        public string PluginParameter { get; set; } = "";
     }
 
     public class StompboxClient
     {
-        public static StompboxClient Instance { get; private set; }
+        public static StompboxClient? Instance { get; private set; }
 
-        public static Action<string> DebugAction { get; set; }
+        public static Action<string>? DebugAction { get; set; }
 
         public PluginFactory PluginFactory { get; set; }
-        public Action<int, int, int> MidiCallback { get; set; }
+        public Action<int, int, int>? MidiCallback { get; set; }
 
         public virtual bool Connected { get { return false; } }
         public float BPM { get; set; }
@@ -114,17 +114,9 @@ namespace Stompbox
             throw new NotImplementedException();
         }
 
-        public virtual IEnumerable<String> GetAllPluginNames()
+        public virtual IEnumerable<String>? GetAllPluginNames()
         {
             return null;
-        }
-
-        public IEnumerable<IAudioPlugin> GetAllPluginDefinitions()
-        {
-            foreach (string name in GetAllPluginNames())
-            {
-                yield return GetPluginDefinition(name);
-            }
         }
 
         /// <summary>
@@ -135,13 +127,13 @@ namespace Stompbox
         {
             List<IAudioPlugin> definitions = new List<IAudioPlugin>();
 
-            IEnumerable<string> names = GetAllPluginNames();
+            IEnumerable<string>? names = GetAllPluginNames();
 
             if (names != null)
             {
                 foreach (string name in names)
                 {
-                    IAudioPlugin plugin = GetPluginDefinition(name);
+                    IAudioPlugin? plugin = GetPluginDefinition(name);
 
                     if ((plugin != null) && plugin.IsUserSelectable)
                         definitions.Add(plugin);
@@ -154,12 +146,12 @@ namespace Stompbox
             PluginDefinitionsVersion++;
         }
 
-        public virtual IAudioPlugin GetPluginDefinition(string pluginName)
+        public virtual IAudioPlugin? GetPluginDefinition(string pluginName)
         {
             return null;
         }
 
-        public virtual IAudioPlugin CreatePlugin(string pluginName, string pluginID)
+        public virtual IAudioPlugin? CreatePlugin(string pluginName, string pluginID)
         {
             return null;
         }
@@ -201,11 +193,12 @@ namespace Stompbox
             }
         }
 
-        public void SetSelectedPreset(string presetName)
+        public void SetSelectedPreset(string? presetName)
         {
             Debug("Set selected preset: " + presetName);
 
-            CurrentPresetIndex = PresetNames.IndexOf(presetName);
+            // No preset (the engine has none selected): none selected here either
+            CurrentPresetIndex = (presetName != null) ? PresetNames.IndexOf(presetName) : -1;
         }
 
         public virtual void UpdateUI()
@@ -215,14 +208,9 @@ namespace Stompbox
             NeedUIReload = true;
         }
 
-        protected virtual IAudioPlugin CreateSlotPlugin(string slotName, string defaultPlugin)
+        protected virtual IAudioPlugin? CreateSlotPlugin(string slotName, string defaultPlugin)
         {
-            string pluginID = GetSlotPlugin(slotName);
-
-            if (pluginID == null)
-            {
-                pluginID = defaultPlugin;
-            }
+            string pluginID = GetSlotPlugin(slotName) ?? defaultPlugin;
 
             SetSlotPlugin(slotName, pluginID);
 
@@ -241,7 +229,7 @@ namespace Stompbox
 
         }
 
-        public virtual string GetSlotPlugin(string slotName)
+        public virtual string? GetSlotPlugin(string slotName)
         {
             return null;
         }
@@ -255,7 +243,7 @@ namespace Stompbox
                 cmd += " " + plugin.ID;
             }
 
-            StompboxClient.Instance.SendCommand(cmd);
+            SendCommand(cmd);
         }
 
         public virtual void Init(float sampleRate)
