@@ -6,7 +6,7 @@
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net10.0</TargetFramework>
-		<ApplicationIcon>Icon.ico</ApplicationIcon>
+		<ApplicationIcon>..\StompboxImages\Icon.ico</ApplicationIcon>
 		<!-- Every method compiled once, fully optimized: tiering can cause dropouts at small buffer sizes -->
 		<TieredCompilation>false</TieredCompilation>
 	</PropertyGroup>

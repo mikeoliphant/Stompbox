@@ -160,11 +160,13 @@ jobs:
 
           mkdir -p stage/stompbox-jack
           cp build/stompbox-jack/stompbox-jack stage/stompbox-jack/
+          cp Packaging/README-jack.txt stage/stompbox-jack/README.txt
         fi
 
         cp Packaging/README.txt stage/
 
-    # A zip on Windows; a tarball on Linux, which keeps the executables' permissions (set here, to be sure)
+    # A zip on Windows; a tarball on Linux, which keeps the executables' permissions (set here, to be sure), in a
+    # folder named as the tarball
     - name: Archive
       working-directory: stage
       run: |
@@ -175,7 +177,7 @@ jobs:
         else
           chmod +x Stompbox/StompboxHost StompboxRemote/StompboxRemote stompbox-jack/stompbox-jack
 
-          tar -czf "../packages/Stompbox-$VERSION-$RID.tar.gz" --owner=0 --group=0 *
+          tar -czf "../packages/Stompbox-$VERSION-$RID.tar.gz" --owner=0 --group=0 --transform "s,^,Stompbox-$VERSION-$RID/," *
         fi
 
     - name: Installer
@@ -233,11 +235,15 @@ jobs:
       run: |
         sudo chown -R "$(id -u):$(id -g)" build-$TARGET
 
-        mkdir -p stage/stompbox-jack packages
-        cp build-$TARGET/stompbox-jack/stompbox-jack stage/stompbox-jack/
-        chmod +x stage/stompbox-jack/stompbox-jack
+        # In a folder named as the tarball, with its own README
+        folder=stompbox-jack-$VERSION-$TARGET
 
-        tar -czf "packages/stompbox-jack-$VERSION-$TARGET.tar.gz" --owner=0 --group=0 -C stage stompbox-jack
+        mkdir -p stage/$folder packages
+        cp build-$TARGET/stompbox-jack/stompbox-jack stage/$folder/
+        chmod +x stage/$folder/stompbox-jack
+        cp Packaging/README-jack.txt stage/$folder/README.txt
+
+        tar -czf "packages/$folder.tar.gz" --owner=0 --group=0 -C stage $folder
 
     - name: Upload
       uses: actions/upload-artifact@v7

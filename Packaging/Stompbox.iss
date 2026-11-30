@@ -22,8 +22,8 @@ DefaultGroupName=Stompbox
 DisableProgramGroupPage=yes
 ; For everyone (needs administrator rights) or just the current user, as chosen.
 PrivilegesRequiredOverridesAllowed=dialog
-; The remote's icon: it has bitmaps as well as the 256 PNG
-SetupIconFile=..\StompboxUI\StompboxRemote\Icon.ico
+; The applications' icon
+SetupIconFile=..\StompboxUI\StompboxImages\Icon.ico
 UninstallDisplayIcon={app}\Stompbox\StompboxHost.exe
 UninstallDisplayName=Stompbox
 LicenseFile=..\LICENSE.md

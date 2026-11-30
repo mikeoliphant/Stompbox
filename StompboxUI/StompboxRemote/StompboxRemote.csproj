@@ -14,8 +14,9 @@
   </PropertyGroup>
   <PropertyGroup>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Bitmaps as well as the 256 PNG: the window icon on Linux (X11) takes bitmaps only -->
-    <ApplicationIcon>Icon.ico</ApplicationIcon>
+    <!-- Shared with StompboxHost and the installer. Bitmaps as well as the 256 PNG: the window icon on Linux (X11)
+         takes bitmaps only -->
+    <ApplicationIcon>..\StompboxImages\Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.MonoGame\UILayout.MonoGame.csproj" />
