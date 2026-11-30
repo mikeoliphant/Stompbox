@@ -49,6 +49,20 @@ namespace Stompbox
 
         public virtual bool NeedUIReload { get; set; }
 
+        /// <summary>
+        /// The plugins a user can add (the definitions, not plugins in a chain), read once when the engine's plugins
+        /// are known (<see cref="UpdatePluginDefinitions"/>), not each time a list of them is shown.
+        /// </summary>
+        public IReadOnlyList<IAudioPlugin> UserPluginDefinitions
+        {
+            get { return userPluginDefinitions; }
+        }
+
+        /// <summary>Goes up each time <see cref="UserPluginDefinitions"/> is read again (a remote's new config).</summary>
+        public int PluginDefinitionsVersion { get; private set; }
+
+        List<IAudioPlugin> userPluginDefinitions = new List<IAudioPlugin>();
+
         bool needUIReload = false;
 
         public StompboxClient()
@@ -113,15 +127,31 @@ namespace Stompbox
             }
         }
 
-        public IEnumerable<IAudioPlugin> GetAllUserPluginDefinitions()
+        /// <summary>
+        /// Reads the user-selectable plugin definitions into <see cref="UserPluginDefinitions"/>: once the engine's
+        /// plugins are known (the local engine's when it's made, a remote's when its config has arrived).
+        /// </summary>
+        protected void UpdatePluginDefinitions()
         {
-            foreach (string name in GetAllPluginNames())
-            {
-                IAudioPlugin plugin = GetPluginDefinition(name);
+            List<IAudioPlugin> definitions = new List<IAudioPlugin>();
 
-                if (plugin.IsUserSelectable)
-                    yield return plugin;
+            IEnumerable<string> names = GetAllPluginNames();
+
+            if (names != null)
+            {
+                foreach (string name in names)
+                {
+                    IAudioPlugin plugin = GetPluginDefinition(name);
+
+                    if ((plugin != null) && plugin.IsUserSelectable)
+                        definitions.Add(plugin);
+                }
             }
+
+            // A new list, so a reader on another thread sees the old one or the new one, whole
+            userPluginDefinitions = definitions;
+
+            PluginDefinitionsVersion++;
         }
 
         public virtual IAudioPlugin GetPluginDefinition(string pluginName)

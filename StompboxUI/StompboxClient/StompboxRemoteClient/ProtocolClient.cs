@@ -13,6 +13,9 @@ namespace StompboxAPI
 
         Dictionary<string, IAudioPlugin> pluginDefs = new();
 
+        // Plugin configs arrived since the last program: the client reads its definitions again at the program's end
+        bool pluginConfigChanged = false;
+
         RemoteClient StompboxClient;
 
         public ProtocolClient(RemoteClient StompboxClient)
@@ -331,8 +334,11 @@ namespace StompboxAPI
                                     }
                                 }
 
-                                if (pluginDef.IsUserSelectable)
+                                // Once each (a reconnect sends the config again)
+                                if (pluginDef.IsUserSelectable && !PluginNames.Contains(pluginDef.Name))
                                     PluginNames.Add(pluginDef.Name);
+
+                                pluginConfigChanged = true;
 
                             }
 
@@ -494,6 +500,14 @@ namespace StompboxAPI
                             break;
 
                         case "EndProgram":
+                            // The config is asked for before the program, so it's all here by now
+                            if (pluginConfigChanged)
+                            {
+                                pluginConfigChanged = false;
+
+                                StompboxClient.PluginConfigReceived();
+                            }
+
                             StompboxClient.UpdateUI();
                             break;
 

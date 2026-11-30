@@ -44,9 +44,15 @@ namespace StompboxImages
                 images.AddSvgShadow(label, size);
             }
 
+            // A plugin's highlight, a ring on its box's edge (the same nine-patch geometry as PluginBackground)
+            images.AddNinePatch("PluginHighlight");
+
             images.AddSvg("DialBody", DialSize);
             images.AddSvg("DialPointer", DialSize);
             images.AddSvg("DialRing", DialSize);
+
+            // A power lamp's highlight ring (the lamps' size)
+            images.AddSvg("LampRing");
 
             // A plugin's menu button, without a frame
             images.AddSvg("MoreButton", 24);

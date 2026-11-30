@@ -16,6 +16,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interface\MobileInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\PedalboardInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\PluginInterface.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\PluginPicker.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\StompboxTheme.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\TunerInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NoteUtil.cs" />

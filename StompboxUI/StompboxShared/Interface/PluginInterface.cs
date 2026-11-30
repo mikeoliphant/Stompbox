@@ -12,16 +12,20 @@ namespace Stompbox
         public string Name { get; private set; }
         public Action<PluginChainDisplay, PluginInterfaceBase> PluginClickAction { get; set; }
 
+        /// <summary>The interface's plugin picker, for the add button and its plugins' "Swap Plugin".</summary>
+        public PluginPicker PluginPicker { get; private set; }
+
         HorizontalStack pluginStack;
 
         List<IAudioPlugin> plugins = new List<IAudioPlugin>();
         TextButton addPluginButton;
         bool miniMode;
 
-        public PluginChainDisplay(string name, bool miniMode)
+        public PluginChainDisplay(string name, bool miniMode, PluginPicker pluginPicker)
         {
             this.Name = name;
             this.miniMode = miniMode;
+            this.PluginPicker = pluginPicker;
 
             VerticalAlignment = EVerticalAlignment.Top;
 
@@ -139,12 +143,19 @@ namespace Stompbox
 
             if (!miniMode)
             {
-                pluginInterface = new PluginInterface(newPlugin, this) { VerticalAlignment = EVerticalAlignment.Stretch };
+                pluginInterface = new PluginInterface(newPlugin, this)
+                {
+                    VerticalAlignment = EVerticalAlignment.Stretch,
+                    PluginPicker = PluginPicker
+                };
             }
             else
             {
                 pluginInterface = new MiniPluginInterface(newPlugin);
             }
+
+            // A chain's plugins can be moved and swapped
+            pluginInterface.HighlightOnHover = true;
 
             pluginInterface.ClickAction = delegate
             {
@@ -197,79 +208,19 @@ namespace Stompbox
 
         void AddPlugin()
         {
-            Layout.Current.ShowPopup(new PluginFlipList(StompboxClient.Instance.GetAllUserPluginDefinitions())
+            PluginPicker.Show(Name, delegate (string pluginName)
             {
-                DesiredWidth = Layout.Current.Bounds.Width,
-                SelectAction = delegate (string pluginName)
-                {
-                    IAudioPlugin newPlugin = StompboxClient.Instance.PluginFactory.CreateNewPlugin(pluginName);
+                IAudioPlugin newPlugin = StompboxClient.Instance.PluginFactory.CreateNewPlugin(pluginName);
 
-                    newPlugin.Enabled = true;
+                newPlugin.Enabled = true;
 
-                    AddPluginToChain(newPlugin);
+                AddPluginToChain(newPlugin);
 
-                    UpdateChain();
+                UpdateChain();
 
-                    // The chain's width changed: the chains beside it move too
-                    Layout.Current.UpdateLayout();
-                }
+                // The chain's width changed: the chains beside it move too
+                Layout.Current.UpdateLayout();
             });
-        }
-    }
-
-    /// <summary>
-    /// The plugins to choose from, as mini plugins in a row that swipes sideways. Closes when a plugin is chosen or on
-    /// a click outside it.
-    /// </summary>
-    public class PluginFlipList : FlipList, IPopup
-    {
-        public static float ItemWidth = 102;
-
-        public Action<string> SelectAction { get; set; }
-        public Action CloseAction { get; set; }
-
-        public PluginFlipList(IEnumerable<IAudioPlugin> plugins)
-            : base(ItemWidth)
-        {
-            HorizontalAlignment = EHorizontalAlignment.Center;
-            VerticalAlignment = EVerticalAlignment.Center;
-
-            DesiredHeight = 116;
-
-            BackgroundColor = Layout.Current.Theme.Background;
-            Padding = new LayoutPadding(0, 22);
-
-            foreach (IAudioPlugin plugin in plugins)
-            {
-                Children.Add(new MiniPluginInterface(plugin)
-                {
-                    MinWidth = ItemWidth - 4,
-
-                    ClickAction = delegate
-                    {
-                        if (SelectAction != null)
-                            SelectAction(plugin.Name);
-
-                        CloseAction();
-                    }
-                });
-            }
-        }
-
-        public override bool HandleTouch(in Touch touch)
-        {
-            if (!HaveTouchCapture && !ContentBounds.Contains(touch.Position))
-            {
-                CloseAction();
-
-                return true;
-            }
-
-            return base.HandleTouch(touch);
-        }
-
-        public void Opened()
-        {
         }
     }
 
@@ -285,8 +236,20 @@ namespace Stompbox
         public Action ClickAction { get; set; }
         public bool ShowOutputParameters { get; set; } = true;
 
+        /// <summary>Shows a ring on the box's edge while the mouse is over the plugin (a list to pick from).</summary>
+        public bool HighlightOnHover { get; set; }
+
         protected UIColor backgroundColor;
         protected UIColor foregroundColor;
+
+        /// <summary>Black on light plugins, white on dark ones (the dials' pointers and rings).</summary>
+        protected UIColor ContrastColor
+        {
+            get { return ((foregroundColor.R + foregroundColor.G + foregroundColor.B) / 3) > 128 ? UIColor.Black : UIColor.White; }
+        }
+
+        // The ring on the box's edge, over its background and holding its controls: transparent unless highlighted
+        NinePatchWrapper highlight;
 
         public PluginInterfaceBase()
         {
@@ -301,6 +264,51 @@ namespace Stompbox
         public override string ToString()
         {
             return Plugin.ToString();
+        }
+
+        /// <summary>
+        /// Makes the plugin's box, its child: the background in the plugin's color, and over it the highlight ring,
+        /// which holds the controls (as a Frame's border does). Returns the ring, whose padding (the box's corners) the
+        /// caller can change.
+        /// </summary>
+        protected NinePatchWrapper SetBox(Dock controlDock)
+        {
+            Dock box = new Dock { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+
+            box.Children.Add(new NinePatchWrapper(Layout.Current.GetImage("PluginBackground"))
+            {
+                Color = backgroundColor,
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                VerticalAlignment = EVerticalAlignment.Stretch
+            });
+
+            highlight = new NinePatchWrapper(Layout.Current.GetImage("PluginHighlight"))
+            {
+                Child = controlDock,
+                DrawCenter = false,
+                Color = UIColor.Transparent,
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                VerticalAlignment = EVerticalAlignment.Stretch
+            };
+
+            box.Children.Add(highlight);
+
+            Child = box;
+
+            return highlight;
+        }
+
+        public override void HandleMouseOverChanged(bool isOver, in System.Numerics.Vector2 lastPosition,
+            in System.Numerics.Vector2 position)
+        {
+            base.HandleMouseOverChanged(isOver, lastPosition, position);
+
+            if (HighlightOnHover && (highlight != null))
+            {
+                highlight.Color = isOver ? Layout.Current.Theme.Accent : UIColor.Transparent;
+
+                Layout.Current.AddDirtyRect(highlight.LayoutBounds);
+            }
         }
 
         public virtual void SetPlugin(IAudioPlugin plugin)
@@ -424,10 +432,8 @@ namespace Stompbox
                     dial.SetDialColor(foregroundColor);
 
                     // Black on light dials, white on dark ones
-                    UIColor contrastColor = ((foregroundColor.R + foregroundColor.G + foregroundColor.B) / 3) > 128 ? UIColor.Black : UIColor.White;
-
-                    dial.SetPointerColor(contrastColor);
-                    dial.SetRingColor(contrastColor);
+                    dial.SetPointerColor(ContrastColor);
+                    dial.SetRingColor(ContrastColor);
 
                     dial.SetValue(parameter.NormalizedValue);
 
@@ -482,7 +488,13 @@ namespace Stompbox
                     levelDisplay.SetLevel(parameter.GetNormalizedValue(value));
                 };
 
-                controlDock.Children.Add(levelDisplay);
+                // In the room under the label (as tall as the dials beside it), centered, as a switch's lamp
+                controlVStack.Children.Add(new UIElementWrapper()
+                {
+                    Child = levelDisplay,
+                    HorizontalAlignment = EHorizontalAlignment.Stretch,
+                    VerticalAlignment = EVerticalAlignment.Stretch,
+                });
             }
 
             return controlVStack;
@@ -580,7 +592,7 @@ namespace Stompbox
 
             Dock controlDock = new Dock();
 
-            Child = new NinePatchWrapper(Layout.Current.GetImage("PluginBackground")) { Child = controlDock, Color = backgroundColor, HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+            SetBox(controlDock);
 
             AddControls(controlDock);
         }
@@ -671,6 +683,9 @@ namespace Stompbox
         public MiniPluginInterface MiniPlugin { get; set; }
         public PluginChainDisplay ChainDisplay { get; set; }
 
+        /// <summary>The interface's plugin picker, for "Swap Plugin" (which does nothing without one).</summary>
+        public PluginPicker PluginPicker { get; set; }
+
         string slotName;
         VerticalStack controlStack;
         Menu menu = new Menu();
@@ -705,6 +720,39 @@ namespace Stompbox
             SetPlugin(plugin, defaultBackgroundColor);
         }
 
+        // Replaces this plugin with a new one of another kind (picked in "Swap Plugin"), in its slot or chain
+        void SwapPlugin(string pluginName)
+        {
+            bool enabled = this.Plugin.Enabled;
+
+            if (this.Plugin != null)
+                StompboxClient.Instance.PluginFactory.ReleasePlugin(this.Plugin);
+
+            IAudioPlugin newPlugin = StompboxClient.Instance.PluginFactory.CreateNewPlugin(pluginName);
+
+            newPlugin.Enabled = enabled;
+
+            SetPlugin(newPlugin);
+
+            if (slotName != null)
+            {
+                if (MiniPlugin != null)
+                {
+                    MiniPlugin.SetPlugin(newPlugin);
+                }
+
+                string cmd = "SetPluginSlot " + slotName + " " + Plugin.ID;
+
+                StompboxClient.Instance.SendCommand(cmd);
+            }
+            else if (ChainDisplay != null)
+            {
+                ChainDisplay.UpdateChain();
+            }
+
+            UpdateContentLayout();
+        }
+
         public override void SetPlugin(IAudioPlugin plugin)
         {
             SetPlugin(plugin, new UIColor(200, 200, 200));
@@ -720,15 +768,13 @@ namespace Stompbox
 
             Dock controlDock = new Dock();
 
-            NinePatchWrapper background = new NinePatchWrapper(Layout.Current.GetImage("PluginBackground")) { Child = controlDock, Color = backgroundColor, HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+            NinePatchWrapper box = SetBox(controlDock);
 
             // The name's capitals as far from the top as the power lamp is from the bottom: the font has room above
             // its capitals, so the top is the box's corner less that
-            LayoutPadding corners = background.Padding;
+            LayoutPadding corners = box.Padding;
 
-            background.Padding = new LayoutPadding(corners.Left, corners.Top - NameTopTrim, corners.Right, corners.Bottom);
-
-            Child = background;
+            box.Padding = new LayoutPadding(corners.Left, corners.Top - NameTopTrim, corners.Right, corners.Bottom);
 
             menuItems.Clear();
 
@@ -881,50 +927,20 @@ namespace Stompbox
                         {
                             showAdvancedControls = !showAdvancedControls;
                             UpdateControlDisplay();
+
+                            // The plugin's width changed: the plugins beside it move too
+                            Layout.Current.UpdateLayout();
                         }
                     });
                 }
 
+                // The picker is read when chosen: the menu is built in the constructor, before an initializer sets it
                 menuItems.Add(new ContextMenuItem()
                 {
                     Text = "Swap Plugin",
                     AfterCloseAction = delegate
                     {
-                        Layout.Current.ShowPopup(new PluginFlipList(StompboxClient.Instance.GetAllUserPluginDefinitions())
-                        {
-                            DesiredWidth = Layout.Current.Bounds.Width,
-                            SelectAction = delegate (string pluginName)
-                            {
-                                bool enabled = this.Plugin.Enabled;
-
-                                if (this.Plugin != null)
-                                    StompboxClient.Instance.PluginFactory.ReleasePlugin(this.Plugin);
-
-                                IAudioPlugin newPlugin = StompboxClient.Instance.PluginFactory.CreateNewPlugin(pluginName);
-
-                                newPlugin.Enabled = enabled;
-
-                                SetPlugin(newPlugin);
-
-                                if (slotName != null)
-                                {
-                                    if (MiniPlugin != null)
-                                    {
-                                        MiniPlugin.SetPlugin(newPlugin);
-                                    }
-
-                                    string cmd = "SetPluginSlot " + slotName + " " + Plugin.ID;
-
-                                    StompboxClient.Instance.SendCommand(cmd);
-                                }
-                                else if (ChainDisplay != null)
-                                {
-                                    ChainDisplay.UpdateChain();
-                                }
-
-                                UpdateContentLayout();
-                            }
-                        });
+                        PluginPicker?.ShowSwap(Plugin, ChainDisplay?.Name, SwapPlugin);
                     }
                 });
 
@@ -1586,15 +1602,54 @@ namespace Stompbox
         }
     }
 
-    /// <summary>An on/off lamp switch.</summary>
+    /// <summary>An on/off lamp switch, with a ring on its edge while the mouse is over it (as a dial's).</summary>
     public class PowerButton : Button
     {
+        // How strongly the ring shows (of 255), as the dial's
+        const byte RingAlpha = 218;
+
+        // A ring for each state's element (an element has one parent)
+        ImageElement pressedRing;
+        ImageElement unpressedRing;
+
         public PowerButton()
         {
-            PressedElement = new ImageElement("PowerOn") { Color = PowerLamp.Color };
-            UnpressedElement = new ImageElement("PowerOff") { Color = PowerLamp.Color };
+            PressedElement = Lamp("PowerOn", out pressedRing);
+            UnpressedElement = Lamp("PowerOff", out unpressedRing);
 
             IsToggleButton = true;
+
+            UpdateRing();
+        }
+
+        // The lamp image with its ring over it
+        static UIElement Lamp(string imageName, out ImageElement ring)
+        {
+            Dock lamp = new Dock();
+
+            lamp.Children.Add(new ImageElement(imageName) { Color = PowerLamp.Color });
+            lamp.Children.Add(ring = new ImageElement("LampRing"));
+
+            return lamp;
+        }
+
+        public override void HandleMouseOverChanged(bool isOver, in System.Numerics.Vector2 lastPosition, in System.Numerics.Vector2 position)
+        {
+            base.HandleMouseOverChanged(isOver, lastPosition, position);
+
+            UpdateRing();
+        }
+
+        // Shown while the mouse is over the lamp (a changed color is redrawn). White on every plugin: the lamp's dark
+        // rim is what it stands against.
+        void UpdateRing()
+        {
+            UIColor color = UIColor.White;
+
+            color.A = IsMouseOver ? RingAlpha : (byte)0;
+
+            pressedRing.Color = color;
+            unpressedRing.Color = color;
         }
     }
 

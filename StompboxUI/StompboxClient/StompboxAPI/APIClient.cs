@@ -60,6 +60,9 @@ namespace StompboxAPI
 
             InClientMode = false;
 
+            // The engine's plugins are fixed once it's made
+            UpdatePluginDefinitions();
+
             //processorWrapper.SetMidiCallback(HandleMidi);
 
             //UpdateProgram();

@@ -24,6 +24,9 @@ namespace Stompbox
         /// </summary>
         public void UpdateInterface()
         {
+            // A remote's plugin config may have arrived (nothing to do otherwise)
+            pluginPicker?.UpdateDefinitions();
+
             if (StompboxClient.Instance.NeedUIReload)
             {
                 UpdateUI();
@@ -35,6 +38,23 @@ namespace Stompbox
 
             ParameterValueDisplay.UpdateShown();
         }
+
+        /// <summary>
+        /// The interface's plugin picker, for every chain's add button and every plugin's "Swap Plugin": made on first
+        /// use (an interface that adds no plugins never makes one), then kept.
+        /// </summary>
+        protected PluginPicker PluginPicker
+        {
+            get
+            {
+                if (pluginPicker == null)
+                    pluginPicker = new PluginPicker();
+
+                return pluginPicker;
+            }
+        }
+
+        PluginPicker pluginPicker;
 
         /// <summary>Rebuilds the interface from the client's current program.</summary>
         protected virtual void UpdateUI()

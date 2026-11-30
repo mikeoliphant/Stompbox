@@ -172,6 +172,12 @@ namespace StompboxAPI
             UpdateProgram();
         }
 
+        // The server's plugin config has arrived (a connection's first program follows it)
+        internal void PluginConfigReceived()
+        {
+            UpdatePluginDefinitions();
+        }
+
         public override IEnumerable<string> GetAllPluginNames()
         {
             return protocolClient.PluginNames;

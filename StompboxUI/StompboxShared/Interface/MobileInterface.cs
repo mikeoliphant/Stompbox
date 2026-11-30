@@ -151,21 +151,21 @@ namespace Stompbox
             ampStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, DesiredHeight = plugHeight };
             vStack.Children.Add(ampStack);
 
-            vStack.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: true)
+            vStack.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: true, PluginPicker)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 DesiredHeight = plugHeight,
                 PluginClickAction = PluginClicked
             });
 
-            vStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: true)
+            vStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: true, PluginPicker)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 DesiredHeight = plugHeight,
                 PluginClickAction = PluginClicked
             });
 
-            vStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: true)
+            vStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: true, PluginPicker)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 DesiredHeight = plugHeight,
@@ -262,7 +262,7 @@ namespace Stompbox
             if (plugin == null)
                 return;
 
-            MiniPluginInterface miniPlug = new MiniPluginInterface(plugin);
+            MiniPluginInterface miniPlug = new MiniPluginInterface(plugin) { HighlightOnHover = true };
 
             miniPlug.ClickAction = delegate { SetSelectedPlugin(miniPlug, slotName); };
 
@@ -280,7 +280,8 @@ namespace Stompbox
                 PluginInterface pluginInterface = new PluginInterface(plugin.Plugin, new UIColor(200, 200, 200), chainDisplay)
                 {
                     MinWidth = 187,
-                    MiniPlugin = plugin
+                    MiniPlugin = plugin,
+                    PluginPicker = PluginPicker
                 };
 
                 SetSelectedPlugin(pluginInterface);
@@ -300,7 +301,8 @@ namespace Stompbox
                 PluginInterface pluginInterface = new PluginInterface(plugin.Plugin, slotName)
                 {
                     MinWidth = 187,
-                    MiniPlugin = plugin
+                    MiniPlugin = plugin,
+                    PluginPicker = PluginPicker
                 };
 
                 SetSelectedPlugin(pluginInterface);

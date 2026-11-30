@@ -141,13 +141,13 @@ namespace Stompbox
             VerticalStack chainRows = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, ChildSpacing = vStack.ChildSpacing };
             chainsStack.Children.Add(chainRows);
 
-            chainRows.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: false) { HorizontalAlignment = EHorizontalAlignment.Left });
+            chainRows.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: false, PluginPicker) { HorizontalAlignment = EHorizontalAlignment.Left });
 
             HorizontalStack loopOutputStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Left, ChildSpacing = 22 };
             chainRows.Children.Add(loopOutputStack);
 
-            loopOutputStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: false) { HorizontalAlignment = EHorizontalAlignment.Left });
-            loopOutputStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: false) { HorizontalAlignment = EHorizontalAlignment.Left });
+            loopOutputStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: false, PluginPicker) { HorizontalAlignment = EHorizontalAlignment.Left });
+            loopOutputStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: false, PluginPicker) { HorizontalAlignment = EHorizontalAlignment.Left });
 
             if (StompboxClient.Instance.InClientMode)
             {
@@ -219,7 +219,12 @@ namespace Stompbox
             if (plugin == null)
                 return;
 
-            ampStack.Children.Add(new PluginInterface(plugin, slotName) { VerticalAlignment = EVerticalAlignment.Stretch });
+            ampStack.Children.Add(new PluginInterface(plugin, slotName)
+            {
+                VerticalAlignment = EVerticalAlignment.Stretch,
+                PluginPicker = PluginPicker,
+                HighlightOnHover = true
+            });
         }
     }
 }
