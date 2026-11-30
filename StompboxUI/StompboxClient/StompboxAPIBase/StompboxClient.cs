@@ -63,8 +63,6 @@ namespace Stompbox
 
         List<IAudioPlugin> userPluginDefinitions = new List<IAudioPlugin>();
 
-        bool needUIReload = false;
-
         public StompboxClient()
         {
             Instance = this;

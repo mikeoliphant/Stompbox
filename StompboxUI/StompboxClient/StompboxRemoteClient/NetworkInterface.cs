@@ -145,7 +145,7 @@ namespace StompboxAPI
                     while (true);
                 }
             }
-            catch (Exception ex)
+            catch
             {
             }
 

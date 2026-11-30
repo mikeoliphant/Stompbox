@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 
 namespace Stompbox
 {
@@ -142,8 +141,6 @@ namespace Stompbox
         public Action<float>? SetValue { get; set; }
         public Action? UpdateBPMSync { get; set; }
 
-        double value;
-
         public PluginParameter()
         {
             IsVisible = true;
@@ -227,9 +224,6 @@ namespace Stompbox
         public Action<bool>? SetEnabled { get; set; }
 
         protected bool enabled;
-        float outputValue;
-
-        public event PropertyChangedEventHandler? PropertyChanged;
         protected bool initialized = false;
 
         public AudioPluginBase()
