@@ -1412,11 +1412,36 @@ namespace Stompbox
             if (OperatingSystem.IsWindows())
             {
                 System.Diagnostics.Process.Start("explorer.exe", folder);
+
+                return;
             }
-            else
+
+            if (IsWsl())
+            {
+                // Windows Explorer, started in the folder: WSL hands it the folder as a \\wsl.localhost path
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", ".")
+                {
+                    WorkingDirectory = folder
+                });
+
+                return;
+            }
+
+            try
             {
                 System.Diagnostics.Process.Start("xdg-open", folder);
             }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // No xdg-utils: GLib's opener, there on GNOME and most GTK desktops
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("gio") { ArgumentList = { "open", folder } });
+            }
+        }
+
+        // WSL has no file manager of its own, but runs Windows programs
+        static bool IsWsl()
+        {
+            return OperatingSystem.IsLinux() && (Environment.GetEnvironmentVariable("WSL_DISTRO_NAME") != null || File.Exists("/proc/sys/fs/binfmt_misc/WSLInterop"));
         }
     }
 
