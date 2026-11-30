@@ -1,14 +1,14 @@
 ﻿using System.Drawing;
-using System.Globalization;
-using System.IO;
 using System.Text;
 using ImageSheetProcessor;
+using SkiaSharp;
 
 namespace StompboxImages
 {
     /// <summary>
-    /// Stompbox's images, added to UILayout's (the controls are UILayout's default theme). All SVGs: the labels and the
-    /// logo are Inter Bold as outlines, each with a black shadow generated from its outline ("...Shadow").
+    /// Stompbox's images, added to UILayout's (the controls are UILayout's default theme). All SVGs. The logo and the
+    /// chain labels are Segoe UI Black as outlines, made once with the image processor's "text-svg" (each SVG's comment
+    /// has its text and size), each with a black shadow made from its outline ("...Shadow").
     /// </summary>
     public class StompboxImageSet : ImageSet
     {
@@ -18,11 +18,8 @@ namespace StompboxImages
         // The logo and chain labels, smaller as the editor got smaller (740 to 623 high)
         const float LabelScale = 623.0f / 740.0f;
 
-        // A label's shadow (in the label SVG's units): its outline grown by this, then blurred, in a margin around the
-        // label wide enough for the blur
-        const float ShadowGrow = 1.5f;
-        const float ShadowBlur = 2;
-        const float ShadowMargin = 8;
+        // The logo and the chain labels, at their SVGs' own sizes, scaled
+        static readonly string[] Labels = { "StompboxLogo", "InputChain", "OutputChain", "FxLoopChain" };
 
         public override void AddImages(ImageSetBuilder images)
         {
@@ -35,21 +32,17 @@ namespace StompboxImages
             // White bars between black edges (tinting leaves the black)
             images.AddSvg("LevelDisplay");
 
-            // The labels' shadows, black
-            AddLabelShadow(images, "StompboxLogo", 228, 46);
-            AddLabelShadow(images, "InputChain", 32, 170);
-            AddLabelShadow(images, "OutputChain", 32, 197);
-            AddLabelShadow(images, "FxLoopChain", 31, 117);
-
             // White, so they tint
             images.ForceWhite = true;
 
-            // Their SVGs' own sizes, scaled
-            images.AddSvg("StompboxLogo", Scaled(228, 46));
+            // The labels, with their shadows (black)
+            foreach (string label in Labels)
+            {
+                SizeF size = LabelSize(images, label);
 
-            images.AddSvg("InputChain", Scaled(32, 170));
-            images.AddSvg("OutputChain", Scaled(32, 197));
-            images.AddSvg("FxLoopChain", Scaled(31, 117));
+                images.AddSvg(label, size);
+                images.AddSvgShadow(label, size);
+            }
 
             images.AddSvg("DialBody", DialSize);
             images.AddSvg("DialPointer", DialSize);
@@ -67,46 +60,12 @@ namespace StompboxImages
             images.AddSvg("Record");
         }
 
-        static SizeF Scaled(float width, float height)
+        // A label's SVG size, scaled
+        static SizeF LabelSize(ImageSetBuilder images, string name)
         {
-            return new SizeF(width * LabelScale, height * LabelScale);
-        }
+            SKSize size = TextOutlines.SvgSize(Encoding.UTF8.GetString(images.ReadSource(name + ".svg")), name + ".svg");
 
-        // A label's shadow ("<name>Shadow"): the label's outline (white in its SVG) filled and stroked in black, so grown,
-        // then blurred, with a margin all around. Drawn centered behind the label, it's the margin larger each way.
-        static void AddLabelShadow(ImageSetBuilder images, string name, float width, float height)
-        {
-            string source = Encoding.UTF8.GetString(images.ReadSource(name + ".svg"));
-
-            int bodyStart = source.IndexOf('>', source.IndexOf("<svg")) + 1;
-            int bodyEnd = source.LastIndexOf("</svg>");
-
-            string body = source.Substring(bodyStart, bodyEnd - bodyStart).Replace("fill=\"#ffffff\"",
-                "fill=\"#000000\" stroke=\"#000000\" stroke-width=\"" + Number(2 * ShadowGrow) + "\" stroke-linejoin=\"round\"");
-
-            float shadowWidth = width + (2 * ShadowMargin);
-            float shadowHeight = height + (2 * ShadowMargin);
-
-            string area = Number(-ShadowMargin) + " " + Number(-ShadowMargin) + " " + Number(shadowWidth) + " " + Number(shadowHeight);
-            string region = "x=\"" + Number(-ShadowMargin) + "\" y=\"" + Number(-ShadowMargin) + "\" width=\"" +
-                Number(shadowWidth) + "\" height=\"" + Number(shadowHeight) + "\"";
-
-            string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + Number(shadowWidth) + "\" height=\"" +
-                Number(shadowHeight) + "\" viewBox=\"" + area + "\"><defs><filter id=\"shadow\" filterUnits=\"userSpaceOnUse\" " +
-                region + "><feGaussianBlur stdDeviation=\"" + Number(ShadowBlur) + "\"/></filter></defs><g filter=\"url(#shadow)\">" +
-                body + "</g></svg>";
-
-            byte[] data = Encoding.UTF8.GetBytes(svg);
-
-            SizeF size = Scaled(shadowWidth, shadowHeight);
-
-            images.AddGenerated(name + "Shadow", density =>
-                ImageRendering.RenderSvg(new MemoryStream(data), size, density, name + "Shadow (from " + name + ".svg)"));
-        }
-
-        static string Number(float value)
-        {
-            return value.ToString(CultureInfo.InvariantCulture);
+            return new SizeF(size.Width * LabelScale, size.Height * LabelScale);
         }
     }
 }
