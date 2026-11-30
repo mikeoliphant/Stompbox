@@ -102,6 +102,9 @@ namespace StompboxAPI
         public static extern IntPtr GetPluginDescription(IntPtr plugin);
 
         [DllImport(STOMPBOX_LIB_NAME)]
+        public static extern IntPtr GetPluginCategory(IntPtr plugin);
+
+        [DllImport(STOMPBOX_LIB_NAME)]
         public static extern IntPtr GetPluginBackgroundColor(IntPtr plugin);
 
         [DllImport(STOMPBOX_LIB_NAME)]

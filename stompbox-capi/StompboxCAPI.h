@@ -77,6 +77,8 @@ STOMPBOX_EXTERN void SetPluginEnabled(void* plugin, bool enabled);
 
 STOMPBOX_EXTERN const char* GetPluginDescription(void* plugin);
 
+STOMPBOX_EXTERN const char* GetPluginCategory(void* plugin);
+
 STOMPBOX_EXTERN const char* GetPluginBackgroundColor(void* plugin);
 
 STOMPBOX_EXTERN const char* GetPluginForegroundColor(void* plugin);

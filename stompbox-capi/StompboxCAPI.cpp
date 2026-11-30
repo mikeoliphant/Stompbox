@@ -202,6 +202,11 @@ const char* GetPluginDescription(void* plugin)
     return ((StompBox*)plugin)->Description.c_str();
 }
 
+const char* GetPluginCategory(void* plugin)
+{
+    return ((StompBox*)plugin)->Category.c_str();
+}
+
 const char* GetPluginBackgroundColor(void* plugin)
 {
     return ((StompBox*)plugin)->BackgroundColor.c_str();

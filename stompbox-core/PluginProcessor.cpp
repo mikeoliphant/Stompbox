@@ -371,6 +371,12 @@ std::string PluginProcessor::DumpConfig()
             dump.append("\"");
         }
 
+        if (!plugin->Category.empty())
+        {
+            dump.append(" Category ");
+            dump.append(plugin->Category);
+        }
+
         dump.append("\r\n");
 
         if (plugin->InputGain != nullptr)

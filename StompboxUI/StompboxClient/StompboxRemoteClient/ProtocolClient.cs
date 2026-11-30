@@ -51,6 +51,7 @@ namespace StompboxAPI
                     IAudioPlugin pluginDef = pluginDefs[plugin.Name];
 
                     plugin.Description = pluginDef.Description;
+                    plugin.Category = pluginDef.Category;
                     plugin.BackgroundColor = pluginDef.BackgroundColor;
                     plugin.ForegroundColor = pluginDef.ForegroundColor;
                     plugin.IsUserSelectable = pluginDef.IsUserSelectable;
@@ -322,6 +323,10 @@ namespace StompboxAPI
 
                                         case "Description":
                                             pluginDef.Description = propValue;
+                                            break;
+
+                                        case "Category":
+                                            pluginDef.Category = propValue;
                                             break;
                                     }
                                 }

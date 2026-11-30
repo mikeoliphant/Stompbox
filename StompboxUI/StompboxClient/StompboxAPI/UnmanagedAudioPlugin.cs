@@ -58,6 +58,7 @@ namespace StompboxAPI
                 Name = Marshal.PtrToStringAnsi(NativeApi.GetPluginName(nativePlugin));
 
             Description = Marshal.PtrToStringAnsi(NativeApi.GetPluginDescription(nativePlugin));
+            Category = Marshal.PtrToStringAnsi(NativeApi.GetPluginCategory(nativePlugin));
 
             IsUserSelectable = NativeApi.GetPluginIsUserSelectable(nativePlugin);
 

@@ -177,6 +177,8 @@ namespace Stompbox
         String Name { get; set; }
         String ID { get; }
         String Description { get; set; }
+        /// <summary>What the UI groups plugins by (StompBox.h's PluginCategory names); empty for none.</summary>
+        String Category { get; set; }
         bool Enabled { get; set; }
         bool EnabledIsSwitchable { get; set; }
         String BackgroundColor { get; set; }
@@ -196,6 +198,7 @@ namespace Stompbox
         public String Name { get; set; }
         public String ID { get; set; }
         public String Description { get; set; }
+        public String Category { get; set; }
         public virtual bool Enabled
         {
             get
