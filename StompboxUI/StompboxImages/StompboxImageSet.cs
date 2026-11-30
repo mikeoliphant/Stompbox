@@ -8,12 +8,15 @@ namespace StompboxImages
     /// </summary>
     public class StompboxImageSet : ImageSet
     {
+        // The dial's three layers (drawn 56 units in their SVGs)
+        const float DialSize = 42;
+
         public override void AddImages(ImageSetBuilder images)
         {
             // Shaded in gray or black, tinted as they are
             images.AddSvg("PowerOff");
             images.AddSvg("PowerOn");
-            images.AddSvg("DialShadow");
+            images.AddSvg("DialShadow", DialSize);
             images.AddNinePatch("PluginBackground");
 
             // White, so they tint
@@ -25,8 +28,8 @@ namespace StompboxImages
             images.AddSvg("OutputChain");
             images.AddSvg("FxLoopChain");
 
-            images.AddSvg("DialBody");
-            images.AddSvg("DialPointer");
+            images.AddSvg("DialBody", DialSize);
+            images.AddSvg("DialPointer", DialSize);
 
             images.AddSvg("LevelDisplay");
 

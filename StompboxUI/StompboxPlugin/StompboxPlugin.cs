@@ -25,7 +25,7 @@ namespace Stompbox
             PluginID = 0x43D53D93648B49CA;
 
             EditorWidth = 1360;
-            EditorHeight = 740;
+            EditorHeight = 623;
 
             //Logger.ImmediateMode = true;
             //Logger.WriteToStdErr = true;

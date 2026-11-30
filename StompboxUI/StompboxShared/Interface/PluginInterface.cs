@@ -318,15 +318,22 @@ namespace Stompbox
             }
             else if ((parameter.ParameterType == EParameterType.VSlider) || (parameter.ParameterType == EParameterType.Knob))
             {
+                UIFont valueFont = Layout.Current.Theme.SmallFont;
+
+                valueFont.MeasureString(String.Format(parameter.ValueFormat, parameter.MinValue), out float minWidth, out float minHeight);
+                valueFont.MeasureString(String.Format(parameter.ValueFormat, parameter.MaxValue), out float maxWidth, out float maxHeight);
+
+                // Up and to the left of the control, as far as the widest value's text, so the control stays in view
                 ParameterValueDisplay valueDisplay = new ParameterValueDisplay()
                 {
-                    ValueFormat = parameter.ValueFormat
+                    ValueFormat = parameter.ValueFormat,
+                    HorizontalAlignment = EHorizontalAlignment.Absolute,
+                    VerticalAlignment = EVerticalAlignment.Absolute,
+                    Margin = new LayoutPadding(-Math.Max(minWidth, maxWidth), -Math.Max(minHeight, maxHeight))
                 };
 
                 if (parameter.ParameterType == EParameterType.VSlider)
                 {
-                    controlVStack.DesiredWidth = 36;
-
                     Slider slider = new Slider(vertical: true)
                     {
                         DesiredHeight = 67,
@@ -354,8 +361,6 @@ namespace Stompbox
                 }
                 else
                 {
-                    controlVStack.DesiredWidth = 58;
-
                     ParameterDial dial = new ParameterDial()
                     {
                         MinValue = 0,
@@ -599,7 +604,10 @@ namespace Stompbox
 
     public class PluginInterface : PluginInterfaceBase
     {
-        public static float DefaultHeight = 244;
+        public static float DefaultHeight = 202;
+
+        // Taken off the top padding (see SetPlugin)
+        const float NameTopTrim = 5;
 
         public UIColor DefaultBackgroundColor { get; private set; }
         public float MinWidth { get; set; } = 142;
@@ -655,7 +663,15 @@ namespace Stompbox
 
             Dock controlDock = new Dock();
 
-            Child = new NinePatchWrapper(Layout.Current.GetImage("PluginBackground")) { Child = controlDock, Color = backgroundColor, HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+            NinePatchWrapper background = new NinePatchWrapper(Layout.Current.GetImage("PluginBackground")) { Child = controlDock, Color = backgroundColor, HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+
+            // The name's capitals as far from the top as the power lamp is from the bottom: the font has room above
+            // its capitals, so the top is the box's corner less that
+            LayoutPadding corners = background.Padding;
+
+            background.Padding = new LayoutPadding(corners.Left, corners.Top - NameTopTrim, corners.Right, corners.Bottom);
+
+            Child = background;
 
             menuItems.Clear();
 
@@ -974,7 +990,8 @@ namespace Stompbox
                     {
                         if (currentControlStack == null)
                         {
-                            currentControlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center };
+                            // Controls are as wide as their dial or label: the spacing keeps the labels apart
+                            currentControlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = 6 };
                             controlStack.Children.Add(currentControlStack);
                         }
 
