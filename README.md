@@ -46,11 +46,15 @@ This is the hardware I'm using:
 * Tuner
 * Audio file player
 
-# Running as a Windows VST
+# Installing
 
-To run it as a VST3, you can simply download it from [the releases section of this repo](https://github.com/mikeoliphant/Stompbox/releases/latest).
+Download from [the releases section of this repo](https://github.com/mikeoliphant/Stompbox/releases/latest):
 
-Simply extract the .zip file and copy the resulting folder to "C:\Program Files\Common Files\VST3".
+- **Windows:** the installer (`Stompbox-<version>-setup.exe`) installs the standalone application, the remote and, optionally, the plugin (CLAP and VST3). Or use the zip.
+- **Linux:** the tarball (`Stompbox-<version>-linux-x64.tar.gz`) has the standalone application, the remote, the plugin and stompbox-jack.
+- **Raspberry Pi:** `stompbox-jack-<version>-rpi4.tar.gz` or `-rpi5` has stompbox-jack.
+
+The packages' README.txt says where everything goes. The plugin needs the [.NET 10 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (the Desktop Runtime on Windows).
 
 ## VST user data location
 

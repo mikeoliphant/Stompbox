@@ -34,4 +34,7 @@
 
   <Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
   <Import Project="..\StompboxMonoGame\StompboxMonoGame.projitems" Label="Shared" />
+
+  <!-- A publish puts only the executable in the publish folder, everything else in lib (as StompboxHost's) -->
+  <Import Project="..\..\Dependencies\AudioPlugSharp\AudioPlugSharpStandalone\build\AppPublish.targets" />
 </Project>

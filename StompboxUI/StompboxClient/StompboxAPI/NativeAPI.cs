@@ -17,8 +17,17 @@ namespace StompboxAPI
         [DllImport(STOMPBOX_LIB_NAME)]
         public static extern IntPtr GetStringVectorValue(IntPtr strVec, uint index);
 
-        [DllImport(STOMPBOX_LIB_NAME)]
-        public static extern IntPtr CreateProcessor([MarshalAs(UnmanagedType.LPWStr)] string dataPath);
+        // Paths are the engine's PATH_STR: UTF-16 (wchar_t) on Windows, UTF-8 (char) elsewhere, where wchar_t is 32 bits
+        public static IntPtr CreateProcessor(string dataPath)
+        {
+            return OperatingSystem.IsWindows() ? CreateProcessorUtf16(dataPath) : CreateProcessorUtf8(dataPath);
+        }
+
+        [DllImport(STOMPBOX_LIB_NAME, EntryPoint = "CreateProcessor")]
+        static extern IntPtr CreateProcessorUtf16([MarshalAs(UnmanagedType.LPWStr)] string dataPath);
+
+        [DllImport(STOMPBOX_LIB_NAME, EntryPoint = "CreateProcessor")]
+        static extern IntPtr CreateProcessorUtf8([MarshalAs(UnmanagedType.LPUTF8Str)] string dataPath);
 
         [DllImport(STOMPBOX_LIB_NAME)]
         public static extern void DeleteProcessor(IntPtr processor);
@@ -46,9 +55,16 @@ namespace StompboxAPI
         [return: MarshalAs(UnmanagedType.I1)]
         public static extern bool HandleMidiCommand(IntPtr processor, int midiCommand, int midiData1, int midiData2);
 
-        [DllImport(STOMPBOX_LIB_NAME)]
-        [return: MarshalAs(UnmanagedType.LPWStr)]
-        public static extern string GetDataPath(IntPtr processor);
+        // The engine keeps the string: read as a pointer, so the marshaller doesn't free it
+        public static string GetDataPath(IntPtr processor)
+        {
+            IntPtr path = GetDataPathNative(processor);
+
+            return (OperatingSystem.IsWindows() ? Marshal.PtrToStringUni(path) : Marshal.PtrToStringUTF8(path)) ?? "";
+        }
+
+        [DllImport(STOMPBOX_LIB_NAME, EntryPoint = "GetDataPath")]
+        static extern IntPtr GetDataPathNative(IntPtr processor);
 
         [DllImport(STOMPBOX_LIB_NAME)]
         public static extern IntPtr GetAllPlugins(IntPtr processor);

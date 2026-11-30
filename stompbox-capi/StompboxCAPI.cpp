@@ -20,7 +20,7 @@ const char* GetStringVectorValue(void* strVec, size_t index)
 
 // Processor methods
 
-void* CreateProcessor(const wchar_t* dataPath)
+void* CreateProcessor(const PATH_STR dataPath)
 {
     PluginProcessor* processor = new PluginProcessor(dataPath);
 

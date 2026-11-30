@@ -20,7 +20,8 @@ namespace Stompbox
             Contact = "contact@nostatic.org";
             PluginName = "stompbox";
             PluginCategory = "Fx";
-            PluginVersion = "0.1.14";
+            // The project's <Version> (or the one CI builds with)
+            PluginVersion = typeof(StompboxPlugin).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
             PluginID = 0x43D53D93648B49CA;
 

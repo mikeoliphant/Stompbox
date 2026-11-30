@@ -8,6 +8,8 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
+		<!-- Stompbox's version: the release's (tag v<Version>), the plugin's, and every assembly's in a package -->
+		<Version>0.3.0</Version>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 		<AnalysisMode>AllDisabledByDefault</AnalysisMode>

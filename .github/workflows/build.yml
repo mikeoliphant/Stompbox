@@ -1,78 +1,20 @@
+# Builds Stompbox's packages (the standalone, the remote and the plugin as CLAP and VST3, for Windows and Linux, the
+# Windows installer, and stompbox-jack for Raspberry Pi), attached to the run as artifacts. See package.yml.
 name: Build
 
 on:
-  [workflow_dispatch, push, pull_request]
-  
+  workflow_dispatch:
+  # Documentation-only changes run nothing
+  pull_request:
+    paths-ignore: ['**.md']
+  push:
+    paths-ignore: ['**.md']
+
+# One run per branch or pull request: a newer push cancels the run still going for the older one
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-windows:
-    name: Build Windows
-    runs-on: windows-latest
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        submodules: recursive
-
-    - name: Configure stompbox
-      working-directory: ${{github.workspace}}/build
-      run: |
-        cmake.exe -G "Visual Studio 18 2026" -A x64  ..
-        cmake --build . --config Release
-        
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: 10.0.x
-
-    # AudioPlugSharp's native CLAP and VST3 adapters: the plugin's build makes its DAW bundles with them
-    - name: Build AudioPlugSharp Adapters
-      working-directory: ${{github.workspace}}/Dependencies/AudioPlugSharp/AudioPlugSharpBridge
-      run: |
-        cmake -S Native -B bin/native-build
-        cmake --build bin/native-build --config Release --target stage_adapters --parallel
-
-    # The image sheets are rendered in the build
-    - name: Build Plugin
-      working-directory: ${{github.workspace}}
-      run: dotnet build -c Release StompboxUI\StompboxPlugin
-
-    - name: Create Plugin Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: StompboxPlugin
-        path: |
-          ${{github.workspace}}\StompboxUI\StompboxPlugin\bin\Release\net10.0\clap
-          ${{github.workspace}}\StompboxUI\StompboxPlugin\bin\Release\net10.0\vst3
-          ${{github.workspace}}\StompboxUI\StompboxPlugin\README.txt
-        if-no-files-found: error
-
-    - name: Build Standalone
-      working-directory: ${{github.workspace}}
-      run: dotnet build -c Release StompboxUI\StompboxHost
-
-    - name: Build for Windows Remote
-      working-directory: ${{github.workspace}}
-      run: dotnet build -c Release StompboxUI\StompboxRemote
-
-    - name: Create Windows Remote Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: StompboxRemote
-        path: ${{github.workspace}}\StompboxUI\StompboxRemote\bin\Release\net10.0
-
-#    - name: Setup Java
-#      uses: actions/setup-java@v3
-#      with:
-#        distribution: 'microsoft'
-#        java-version: '17'
-
-#    - name: Build Android Remote
-#      run: |
-#        echo -n ${{ secrets.KEYSTORE }} | base64 --ignore-garbage --decode > ${{github.workspace}}\android.keystore
-#        dotnet publish -f net8.0-android -c Release -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="${{github.workspace}}\android.keystore" -p:AndroidSigningKeyAlias=stompboxkeystore -p:AndroidSigningKeyPass="${{ secrets.KEYSTORE_PASS }}"  -p:AndroidSigningStorePass="${{ secrets.KEYSTORE_PASS }}" StompboxUI\StompboxAndroid
-      
-#    - name: Create Android Remote Artifact
-#      uses: actions/upload-artifact@v4
-#      with:
-#        name: AndroidRemote
-#        path: ${{github.workspace}}\StompboxUI\StompboxAndroid\bin\Release\net8.0-android\StompboxAndroid.StompboxAndroid-Signed.apk
-
+  package:
+    uses: ./.github/workflows/package.yml

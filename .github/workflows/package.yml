@@ -1,0 +1,247 @@
+# Builds Stompbox's packages, called by the Build and Release workflows. Each platform is built on its own runner: the
+# engine (stompbox-capi, stompbox-jack) and the plugin's adapters (AudioPlugSharp's) are native code, built here with
+# CMake, and the applications' framework references depend on the build machine's OS.
+#
+# A Windows or Linux package holds:
+#   Stompbox/                    the standalone application (StompboxHost): the executable, everything else in lib/
+#   StompboxRemote/              the remote, likewise
+#   clap/StompboxPlugin/         the CLAP plugin
+#   vst3/StompboxPlugin.vst3/    the VST3 plugin
+#   stompbox-jack/               stompbox-jack, the JACK client (Linux only)
+#   README.txt
+#
+# The artifacts:
+#   package-win-x64     Stompbox-<version>-win-x64.zip and Stompbox-<version>-setup.exe
+#   package-linux-x64   Stompbox-<version>-linux-x64.tar.gz
+#   package-rpi4/5      stompbox-jack-<version>-rpi4.tar.gz, -rpi5 (stompbox-jack cross-built for Raspberry Pi OS)
+name: Package
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "The version (default: StompboxPlugin.csproj's)"
+        type: string
+        required: false
+      ref:
+        description: "The commit to build (default: the workflow's)"
+        type: string
+        required: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Version
+      id: version
+      env:
+        REQUESTED_VERSION: ${{ inputs.version }}
+      run: |
+        version="$REQUESTED_VERSION"
+        if [ -z "$version" ]; then
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' StompboxUI/StompboxPlugin/StompboxPlugin.csproj | head -n 1)
+        fi
+
+        [ -n "$version" ] || { echo "No <Version> in StompboxPlugin.csproj"; exit 1; }
+
+        echo "Version $version"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  package:
+    name: Package (${{ matrix.rid }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          # Ubuntu 22.04: the programs and the native libraries then need glibc 2.35 or newer
+          - rid: linux-x64
+            os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      RID: ${{ matrix.rid }}
+      VERSION: ${{ needs.version.outputs.version }}
+      BRIDGE: Dependencies/AudioPlugSharp/AudioPlugSharpBridge
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+        submodules: recursive
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Linux packages
+      if: runner.os == 'Linux'
+      # JACK for stompbox-jack, X11 for the adapters, FreeType for the image processors' fonts
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libjack-jackd2-dev libx11-dev libfreetype6
+
+    - name: Install Inno Setup
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+
+    - name: Engine
+      # stompbox-capi (the plugin's and the standalone's engine) and, where JACK is found (Linux), stompbox-jack. The
+      # .NET projects take stompbox-capi from build/stompbox-capi (StompboxAPI.csproj).
+      run: |
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          cmake -S . -B build -G "Visual Studio 18 2026" -A x64
+        else
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+        fi
+
+        cmake --build build --config Release --parallel
+
+    - name: Adapters
+      # AudioPlugSharp's CLAP and VST3 adapters for this platform, staged in the bridge's bin/native/<rid>, where the
+      # plugin's build takes them from
+      run: |
+        cmake -S $BRIDGE/Native -B $BRIDGE/bin/native-build -DCMAKE_BUILD_TYPE=Release
+        cmake --build $BRIDGE/bin/native-build --config Release --target stage_adapters --parallel
+
+    - name: Plugin
+      run: dotnet build StompboxUI/StompboxPlugin/StompboxPlugin.csproj -c Release -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true
+
+    - name: Applications
+      run: |
+        for app in StompboxHost:Stompbox StompboxRemote:StompboxRemote; do
+          project=${app%%:*}
+          folder=${app##*:}
+
+          dotnet publish StompboxUI/$project/$project.csproj -c Release -r $RID --self-contained true -o stage/$folder \
+            -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true
+        done
+
+    - name: Assemble
+      # The bundles carry every platform's native libraries (MonoGame's): keep this platform's only
+      run: |
+        out=StompboxUI/StompboxPlugin/bin/Release/net10.0
+        [ -d $out/clap/StompboxPlugin ] && [ -d $out/vst3/StompboxPlugin.vst3 ] || { echo "no plugin bundles in $out"; exit 1; }
+
+        mkdir -p stage/clap stage/vst3
+        cp -r $out/clap/StompboxPlugin stage/clap/
+        cp -r $out/vst3/StompboxPlugin.vst3 stage/vst3/
+
+        for runtimes in stage/clap/StompboxPlugin/runtimes stage/vst3/StompboxPlugin.vst3/Contents/*/runtimes; do
+          find "$runtimes" -mindepth 1 -maxdepth 1 -type d ! -name "$RID" -exec rm -rf {} +
+          ls "$runtimes"
+        done
+
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          [ -f build/stompbox-jack/stompbox-jack ] || { echo "no stompbox-jack in build/stompbox-jack"; exit 1; }
+
+          mkdir -p stage/stompbox-jack
+          cp build/stompbox-jack/stompbox-jack stage/stompbox-jack/
+        fi
+
+        cp Packaging/README.txt stage/
+
+    # A zip on Windows; a tarball on Linux, which keeps the executables' permissions (set here, to be sure)
+    - name: Archive
+      working-directory: stage
+      run: |
+        mkdir -p ../packages
+
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          7z a -tzip "../packages/Stompbox-$VERSION-$RID.zip" .
+        else
+          chmod +x Stompbox/StompboxHost StompboxRemote/StompboxRemote stompbox-jack/stompbox-jack
+
+          tar -czf "../packages/Stompbox-$VERSION-$RID.tar.gz" --owner=0 --group=0 *
+        fi
+
+    - name: Installer
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$env:VERSION" "/DSourceDir=$PWD\stage" "/DOutputDir=$PWD\packages" Packaging\Stompbox.iss
+        if ($LASTEXITCODE -ne 0) { throw "ISCC failed ($LASTEXITCODE)" }
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: package-${{ matrix.rid }}
+        path: packages/
+        if-no-files-found: error
+
+  # stompbox-jack for Raspberry Pi OS (64-bit), cross-built in a toolchain container with JACK's development files
+  rpi:
+    name: Package (${{ matrix.target }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [rpi4, rpi5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.version.outputs.version }}
+      IMAGE: ghcr.io/tttapa/docker-arm-cross-toolchain:aarch64-rpi3-linux-gnu-gcc12
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+        submodules: recursive
+
+    - name: stompbox-jack
+      run: |
+        docker run --rm --user root -v "$PWD:/src" -w /src -e TARGET "$IMAGE" bash -euc '
+          toolchain=/home/develop/opt/x-tools/aarch64-rpi3-linux-gnu
+          sysroot=$toolchain/aarch64-rpi3-linux-gnu/sysroot
+
+          wget -q -O /tmp/jackdev.tgz https://github.com/mikeoliphant/jack-dev-rpi/raw/refs/heads/main/jackdev.tgz
+          tar -xzf /tmp/jackdev.tgz -C /tmp
+          cp -r /tmp/jackdev/lib/* $sysroot/usr/lib/
+          cp -r /tmp/jackdev/include/* $sysroot/usr/include/
+
+          cmake -S . -B build-$TARGET -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE=$toolchain/aarch64-$TARGET-linux-gnu.toolchain.cmake
+          cmake --build build-$TARGET --target stompbox-jack --parallel 4'
+
+    - name: Archive
+      run: |
+        sudo chown -R "$(id -u):$(id -g)" build-$TARGET
+
+        mkdir -p stage/stompbox-jack packages
+        cp build-$TARGET/stompbox-jack/stompbox-jack stage/stompbox-jack/
+        chmod +x stage/stompbox-jack/stompbox-jack
+
+        tar -czf "packages/stompbox-jack-$VERSION-$TARGET.tar.gz" --owner=0 --group=0 -C stage stompbox-jack
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: package-${{ matrix.target }}
+        path: packages/
+        if-no-files-found: error
