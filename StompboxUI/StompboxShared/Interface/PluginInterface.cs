@@ -185,9 +185,10 @@ namespace Stompbox
                         if (PluginClickAction != null)
                             PluginClickAction(this, null);
 
-                        UpdateContentLayout();
-
                         UpdateChain();
+
+                        // The chain's width changed: the chains beside it move too
+                        Layout.Current.UpdateLayout();
 
                         StompboxClient.Instance.PluginFactory.ReleasePlugin(toDelete.Plugin);
                     }
@@ -208,7 +209,9 @@ namespace Stompbox
                     AddPluginToChain(newPlugin);
 
                     UpdateChain();
-                    UpdateContentLayout();
+
+                    // The chain's width changed: the chains beside it move too
+                    Layout.Current.UpdateLayout();
                 }
             });
         }
