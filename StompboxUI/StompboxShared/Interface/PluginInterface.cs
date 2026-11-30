@@ -21,6 +21,10 @@ namespace Stompbox
         TextButton addPluginButton;
         bool miniMode;
 
+        // The plugins and the add button: what a drag over the chain outlines
+        HorizontalStack chainStack;
+        ChainDropHandler dropHandler;
+
         public PluginChainDisplay(string name, bool miniMode, PluginPicker pluginPicker)
         {
             this.Name = name;
@@ -38,21 +42,24 @@ namespace Stompbox
                     mainHStack.Children.Add(new ShadowedImage(name + "Chain") { VerticalAlignment = EVerticalAlignment.Center });
             }
 
+            chainStack = new HorizontalStack() { VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 4 };
+            mainHStack.Children.Add(chainStack);
+
             pluginStack = new HorizontalStack() { ChildSpacing = 0, VerticalAlignment = EVerticalAlignment.Stretch };
-            mainHStack.Children.Add(pluginStack);
+            chainStack.Children.Add(pluginStack);
 
-            ListUIDragDropHandler dragDropHandler = new ListUIDragDropHandler();
-            dragDropHandler.ListElement = pluginStack;
-            dragDropHandler.InternalOnly = false;
-            dragDropHandler.DragType = typeof(PluginInterfaceBase);
-            pluginStack.DragDropHandler = dragDropHandler;
+            dropHandler = new ChainDropHandler(this);
+            dropHandler.ListElement = pluginStack;
+            dropHandler.InternalOnly = false;
+            dropHandler.DragType = typeof(PluginInterfaceBase);
+            pluginStack.DragDropHandler = dropHandler;
 
-            dragDropHandler.DragCompleteAction = delegate (object dropObject)
+            dropHandler.DragCompleteAction = delegate (object dropObject)
             {
                 PluginDropped(dropObject as PluginInterface);
             };
 
-            mainHStack.Children.Add(addPluginButton = new TextButton("Add\n" + name)
+            chainStack.Children.Add(addPluginButton = new TextButton("Add\n" + name)
             {
                 DesiredHeight = PluginInterface.DefaultHeight,
                 VerticalAlignment = EVerticalAlignment.Stretch,
@@ -61,6 +68,22 @@ namespace Stompbox
 
             // A plugin dropped on the add button goes at the end of the chain
             addPluginButton.DragDropHandler = new ChainEndDropHandler(this, addPluginButton);
+        }
+
+        // Takes plugins dropped on the chain's plugins; the drop cue outlines the add button too
+        class ChainDropHandler : ListUIDragDropHandler
+        {
+            PluginChainDisplay chain;
+
+            public ChainDropHandler(PluginChainDisplay chain)
+            {
+                this.chain = chain;
+            }
+
+            public override RectF GetDropCueOutline()
+            {
+                return chain.chainStack.LayoutBounds;
+            }
         }
 
         // A plugin was moved into this chain (or within it): the chain it came from and this one are sent again
@@ -110,6 +133,14 @@ namespace Stompbox
                 chain.DropAtEnd(dragElement, dropObject as PluginInterface);
 
                 return true;
+            }
+
+            // The chain's cue with the marker after its last plugin (the button lights too: it's hovered)
+            public override void HandleDragOver(UIElement target, object dropObject, in Touch touch)
+            {
+                RectF outline = chain.dropHandler.GetDropCueOutline();
+
+                Layout.Current.SetDropCue(outline, chain.dropHandler.GetDropMarkerBounds(chain.pluginStack.Children.Count, outline));
             }
         }
 
