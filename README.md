@@ -19,6 +19,7 @@ This is what the DAW-style interface looks like:
 * Tonestack/EQ
 * Noise Gate
 * Drive (clean boost, tube screamer)
+* Fuzz
 * Time-based effects
   - Delay  
   - Reverb (algorithmic and convolution)
