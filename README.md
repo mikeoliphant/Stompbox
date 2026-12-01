@@ -2,28 +2,13 @@
 
 Stompbox is a guitar amplification and effects application, arranged as a digital version of a guitar pedalboard.
 
-It can be run as a Windows VST plugin, or as stanalone headless [JACK Audio](https://github.com/jackaudio) client with a remote-controlled user interface. 
+It can be run as a plugin (VST3/CLAP on Windows/Linux), or as standalone headless [JACK Audio](https://github.com/jackaudio) client with a remote-controlled user interface. 
 
-I run it as both a VST3 plugin in a DAW on my PC, and (mostly) headless on my Raspberry Pi pedalboard.
+I run it as both a plugin in a DAW on my PC, and (mostly) headless on my Raspberry Pi pedalboard.
 
-This is what the VST and Windows/Linux remote interface looks like:
+This is what the DAW-style interface looks like:
 
 <img width="1213" height="659" alt="Stompbox" src="https://github.com/user-attachments/assets/210ccb9f-a21a-47b5-8717-7de77fa31be1" />
-
-
-This is what it looks like running as an Android remote:
-
-![StompboxAndroid](https://github.com/mikeoliphant/StompboxUI/assets/6710799/3189e769-a28c-4e3b-8629-6846fb32de6c)
-
-Here is a video of it running on my pedalboard:
-
-[![Neural Amp Modeler on Raspberry Pi](https://img.youtube.com/vi/2I_bxxzQs2s/0.jpg)](https://www.youtube.com/watch?v=2I_bxxzQs2s)
-
-This is the hardware I'm using:
-- Raspberry Pi 4
-- Hotone Jogg audio interface
-- Hotone Ampero Control MIDI Controller
-- Wio Terminal (used for a display using my [SerialTFT](https://github.com/mikeoliphant/SerialTFT) app)
 
 # Features
 
@@ -57,9 +42,37 @@ Download from [the releases section of this repo](https://github.com/mikeoliphan
 
 The packages' README.txt says where everything goes. The plugin needs the [.NET 10 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (the Desktop Runtime on Windows).
 
-## VST user data location
+# User data location
 
-Files, such as NAM models, impulse responses, etc. go in your local user roaming AppData folder. Go to "%APPDATA%" in file explorer, and you should see a "stompbox" folder after the VST has been loaded at least once.
+When running locally (DAW plugin or standalone), files, such as NAM models, impulse responses, etc. go in your local user roaming AppData folder. Go to "%APPDATA%" in file explorer, and you should see a "stompbox" folder after the VST has been loaded at least once.
+
+The "stompbox" folder has the following sub-folders:
+
+**Presets** - folder to store configuration presets
+
+**NAM** - folder containing .nam amp models
+
+**Cabinets** - folder containing .wav format cabinet impulse responses
+
+**Reverb** - folder containing .wav format convolution reverb files
+
+**Music** - folder containing .wav audio files for the built-in audio looper
+
+# Remote
+
+The desktop remote app looks just like the plugin. There is also a mobile interface:
+
+![StompboxAndroid](https://github.com/mikeoliphant/StompboxUI/assets/6710799/3189e769-a28c-4e3b-8629-6846fb32de6c)
+
+Here is a video of it running on my pedalboard:
+
+[![Neural Amp Modeler on Raspberry Pi](https://img.youtube.com/vi/2I_bxxzQs2s/0.jpg)](https://www.youtube.com/watch?v=2I_bxxzQs2s)
+
+This is the hardware I'm using:
+- Raspberry Pi 4
+- Hotone Jogg audio interface
+- Hotone Ampero Control MIDI Controller
+- Wio Terminal (used for a display using my [SerialTFT](https://github.com/mikeoliphant/SerialTFT) app)
 
 # Building
 
@@ -69,33 +82,22 @@ git clone --recurse-submodules -j4 https://github.com/mikeoliphant/Stompbox
 cd Stompox
 ```
 
-## Building on Windows
+Stompbox consists of both native C++ code, and C# code. The C++ code is the core audio engine. It can be run on it's own, but it has no user interface.
+The C# side provides the user interface - either directly, or remotely.
+
+## Building the C++ code
+
+On Windows:
 
 ```bash
 cd build
-cmake.exe -G "Visual Studio 17 2022" -A x64 ..
+cmake.exe -G "Visual Studio 18 2026" -A x64 ..
 cmake --build . --config=release -j4
 ```
 
 Note - you'll have to change the Visual Studio version if you are using a different one.
 
-If you want to use Jack audio, you need to have Jack for windows installed before building:
-
-https://jackaudio.org/downloads/
-
-Then build AudioPlugSharp's plugin adapters, which the plugin build uses to make its CLAP and VST3 folders:
-
-```bash
-cd Dependencies/AudioPlugSharp/AudioPlugSharpBridge
-cmake -S Native -B bin/native-build
-cmake --build bin/native-build --config Release --target stage_adapters
-```
-
-Once that is built, you can build the rest from the Visual Studio solution in StompboxUI. The plugin is built to **StompboxPlugin/bin/Release/net10.0/clap/StompboxPlugin** and **vst3/StompboxPlugin.vst3**, and **StompboxHost** runs it as a stand-alone application.
-
-## Building on Liunux/MacOS
-
-To build the stombox-jack client, before building you need to have the jack development libraries installed:
+On Linux:
 
 ```bash
 sudo apt-get install libjack-jackd2-dev
@@ -108,6 +110,33 @@ cd build
 cmake .. -DCMAKE_BUILD_TYPE="Release"
 make
 ```
+
+## Building the C# code
+
+The C# code lives in the StompboxUI folder.
+
+You can open the StompboxUI solution in Visual Studio or Visual Studio code and build it there.
+
+You can quickly build and run the standalone host by doing:
+
+```bash
+dotnet run -c Release --project .\StompboxHost
+```
+
+or the remote app with:
+
+```bash
+dotnet run -c Release --project .\StompboxRemote
+```
+
+
+or build everything with:
+
+```bash
+dotnet build -c Release
+```
+
+The plugin is built to **StompboxPlugin/bin/Release/net10.0/clap/StompboxPlugin** and **vst3/StompboxPlugin.vst3**, and **StompboxHost** runs it as a stand-alone application.
 
 ## Building the remote app on Linux
 
@@ -131,15 +160,6 @@ Currently it will connect to the first available jack audio input, and the first
 
 The following folders are epected to exist in the same folder as the stompbox-jack executable is run from:
 
-**Presets** - folder to store configuration presets
-
-**NAM** - folder containing .nam amp models
-
-**Cabinets** - folder containing .wav format cabinet impulse responses
-
-**Reverb** - folder containing .wav format convolution reverb files
-
-**Music** - folder containing .wav audio files for the built-in audio looper
 
 ## MIDI Support
 
@@ -151,7 +171,7 @@ In addition, if you send a MIDI patch change event, stompbox will attempt to loa
 
 Some more complicated MIDI stomp-based UI is also available if you are running the serial display interface - it gives interactive access to patch changes, tuner, stomps, etc.
 
-# Using a microcontroller dispay
+# Using a microcontroller display
 
 Stompbox has built-in support for talking to a USB-connected microcontroller with display. I'm using a [Wio Terminal ](https://www.seeedstudio.com/Wio-Terminal-p-4509.html), but any Arduino-compatible microcontroller with an SPI display should work. It requires installing my [SerialTFT](https://github.com/mikeoliphant/SerialTFT) Arduino sketch on the microcontroller.
 
