@@ -28,6 +28,8 @@ namespace Stompbox
             EditorWidth = 1100;
             EditorHeight = 623;
 
+            SaveStateData = new StompboxSaveState { EditorWidth = EditorWidth, EditorHeight = EditorHeight };
+
             //Logger.ImmediateMode = true;
             //Logger.WriteToStdErr = true;
         }
@@ -112,28 +114,51 @@ namespace Stompbox
             StompboxClient.Init((float)Host.SampleRate);
         }
 
+        // The program, with the editor's size (AudioPluginBase's state)
         public override byte[] SaveState()
         {
-            byte[] data = null;
-
             try
             {
-                data = System.Text.Encoding.UTF8.GetBytes(StompboxClient.GetProgramState());
+                ((StompboxSaveState)SaveStateData).Program = StompboxClient.GetProgramState();
             }
             catch (Exception ex)
             {
                 Logger.Log("Save state failed with: " + ex.ToString());
+
+                return null;
             }
 
-            return data;
+            return base.SaveState();
         }
 
         string[] lineSeparator = new string[] { "\r", "\n" };
 
         public override void RestoreState(byte[] stateData)
         {
-            String programString = System.Text.Encoding.UTF8.GetString(stateData);
+            if (stateData == null) return;
 
+            // Before 0.3 the state was the program's text alone
+            if (!IsXml(stateData))
+            {
+                RunProgram(System.Text.Encoding.UTF8.GetString(stateData));
+
+                return;
+            }
+
+            base.RestoreState(stateData);
+
+            RunProgram((SaveStateData as StompboxSaveState)?.Program ?? "");
+        }
+
+        static bool IsXml(byte[] data)
+        {
+            int start = ((data.Length >= 3) && (data[0] == 0xEF) && (data[1] == 0xBB) && (data[2] == 0xBF)) ? 3 : 0;
+
+            return (data.Length > start) && (data[start] == '<');
+        }
+
+        void RunProgram(string programString)
+        {
             string[] commands = programString.Split(lineSeparator, 0);
 
             foreach (string command in commands)
@@ -166,5 +191,11 @@ namespace Stompbox
         {
             StompboxClient.Process(((float**)monoInput.GetAudioBufferPtrs())[0], ((float**)monoOutput.GetAudioBufferPtrs())[0], monoInput.CurrentBufferSize);
         }
+    }
+
+    /// <summary>Stompbox's saved state: AudioPlugSharp's (the editor's size) with the program's text.</summary>
+    public class StompboxSaveState : AudioPluginSaveState
+    {
+        public string Program { get; set; }
     }
 }
