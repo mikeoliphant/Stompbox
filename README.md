@@ -2,7 +2,7 @@
 
 Stompbox is a guitar amplification and effects application, arranged as a digital version of a guitar pedalboard.
 
-It can be run as a plugin (VST3/CLAP on Windows/Linux), or as standalone headless [JACK Audio](https://github.com/jackaudio) client with a remote-controlled user interface. 
+It can be run as a plugin (VST3/CLAP on Windows/Linux), or as a standalone headless [JACK Audio](https://github.com/jackaudio) client with a remote-controlled user interface. 
 
 I run it as both a plugin in a DAW on my PC, and (mostly) headless on my Raspberry Pi pedalboard.
 
@@ -44,7 +44,7 @@ The packages' README.txt says where everything goes. The plugin needs the [.NET 
 
 # User data location
 
-When running locally (DAW plugin or standalone), files, such as NAM models, impulse responses, etc. go in your local user app folder ("%APPDATA\stompbox" on Windows, "~/.config/stompbox" on Linux.
+When running locally (DAW plugin or standalone), files, such as NAM models, impulse responses, etc. go in your local user app folder ("%APPDATA%\stompbox" on Windows, "~/.config/stompbox" on Linux).
 This folder will be created once you have run Stompbox at least once.
 
 The "stompbox" folder has the following sub-folders:
@@ -80,10 +80,10 @@ This is the hardware I'm using:
 First clone the repository:
 ```bash
 git clone --recurse-submodules -j4 https://github.com/mikeoliphant/Stompbox
-cd Stompox
+cd Stompbox
 ```
 
-Stompbox consists of both native C++ code, and C# code. The C++ code is the core audio engine. It can be run on it's own, but it has no user interface.
+Stompbox consists of both native C++ code, and C# code. The C++ code is the core audio engine. It can be run on its own, but it has no user interface.
 The C# side provides the user interface - either directly, or remotely.
 
 ## Building the C++ code
@@ -116,7 +116,7 @@ make
 
 The C# code lives in the StompboxUI folder.
 
-You can open the StompboxUI solution in Visual Studio or Visual Studio code and build it there.
+You can open the StompboxUI solution in Visual Studio or Visual Studio Code and build it there.
 
 You can quickly build and run the standalone host by doing:
 
@@ -159,7 +159,7 @@ stompbox-jack takes a single optional command-line argument - the name of the pr
 
 Currently it will connect to the first available jack audio input, and the first two available jack audio outputs. It will also connect to any available jack midi inputs.
 
-The following folders are epected to exist in the same folder as the stompbox-jack executable is run from:
+User data folders, ("Presets", "NAM", etc.) will be in the same folder you run stombox-jack from.
 
 
 ## MIDI Support
@@ -174,8 +174,8 @@ Some more complicated MIDI stomp-based UI is also available if you are running t
 
 # Using a microcontroller display
 
-Stompbox has built-in support for talking to a USB-connected microcontroller with display. I'm using a [Wio Terminal ](https://www.seeedstudio.com/Wio-Terminal-p-4509.html), but any Arduino-compatible microcontroller with an SPI display should work. It requires installing my [SerialTFT](https://github.com/mikeoliphant/SerialTFT) Arduino sketch on the microcontroller.
+Stompbox has built-in support for talking to a USB-connected microcontroller with display. I'm using a [Wio Terminal](https://www.seeedstudio.com/Wio-Terminal-p-4509.html), but any Arduino-compatible microcontroller with an SPI display should work. It requires installing my [SerialTFT](https://github.com/mikeoliphant/SerialTFT) Arduino sketch on the microcontroller.
 
 # Web interface
 
-[alscos](https://github.com/alscos) has created web-based interface for controlling Stompbox. It can be found here: [https://github.com/alscos/Namnesis](https://github.com/alscos/Namnesis).
+[alscos](https://github.com/alscos) has created a web-based interface for controlling Stompbox. It can be found here: [https://github.com/alscos/Namnesis](https://github.com/alscos/Namnesis).
