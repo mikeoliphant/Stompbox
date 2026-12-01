@@ -1,5 +1,6 @@
 # Builds Stompbox's packages (the standalone, the remote and the plugin as CLAP and VST3, for Windows and Linux, the
-# Windows installer, and stompbox-jack for Raspberry Pi), attached to the run as artifacts. See package.yml.
+# Windows installer, stompbox-jack for Raspberry Pi, and the Android remote), attached to the run as artifacts. See
+# package.yml.
 name: Build
 
 on:
@@ -18,3 +19,5 @@ concurrency:
 jobs:
   package:
     uses: ./.github/workflows/package.yml
+    # The Android signing key (none for a fork's pull request: the debug key then)
+    secrets: inherit

@@ -3,7 +3,10 @@
     <TargetFramework>net10.0-android</TargetFramework>
     <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
     <OutputType>Exe</OutputType>
-    <ApplicationId>com.companyname.StompboxAndroid</ApplicationId>
+    <!-- The app's identity on Android (the manifest's package, versionCode and versionName come from these): changing
+         the ID makes another app -->
+    <ApplicationId>com.mikeoliphant.StompboxAndroid</ApplicationId>
+    <!-- CI sets both from the release version (package.yml); Android refuses an install over a higher ApplicationVersion -->
     <ApplicationVersion>1</ApplicationVersion>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

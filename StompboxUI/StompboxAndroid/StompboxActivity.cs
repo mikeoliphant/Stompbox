@@ -1,3 +1,4 @@
+using System;
 using Android.App;
 using Android.Content.PM;
 using Android.OS;
@@ -22,6 +23,9 @@ namespace Stompbox
 
     public class StompboxActivity : AndroidGameActivity
     {
+        // The width the mobile interface is laid out for, in layout units
+        const float MobileInterfaceWidth = 480;
+
         public static StompboxActivity Instance { get; private set; }
 
         View view;
@@ -42,7 +46,13 @@ namespace Stompbox
 
             StompboxLayout layout = new StompboxLayout();
 
-            //game.SetScreenScale(scale, resizeScreen: true);
+            // The mobile interface is laid out for a screen MobileInterfaceWidth units across (the remote's mobile
+            // window): smaller on a screen whose short side is narrower at its density (a phone), as it is otherwise
+            Android.Util.DisplayMetrics metrics = Resources.DisplayMetrics;
+
+            float shortSide = Math.Min(metrics.WidthPixels, metrics.HeightPixels) / metrics.Density;
+
+            layout.Scale = Math.Min(1, shortSide / MobileInterfaceWidth);
 
             GameHost = new MonoGameHost(0, 0, fullscreen: true);
 

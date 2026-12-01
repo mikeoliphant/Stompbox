@@ -14,6 +14,9 @@
 #   package-win-x64     Stompbox-<version>-win-x64.zip and Stompbox-<version>-setup.exe
 #   package-linux-x64   Stompbox-<version>-linux-x64.tar.gz
 #   package-rpi4/5      stompbox-jack-<version>-rpi4.tar.gz, -rpi5 (stompbox-jack cross-built for Raspberry Pi OS)
+#   package-android     Stompbox-<version>-android.apk (the remote for Android), signed with the release key from the
+#                       KEYSTORE and KEYSTORE_PASS secrets (callers pass them: secrets: inherit), or the debug key
+#                       without them (a fork's pull request)
 name: Package
 
 on:
@@ -249,5 +252,70 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: package-${{ matrix.target }}
+        path: packages/
+        if-no-files-found: error
+
+  # The remote for Android (StompboxAndroid): an APK, on the runner's Android SDK and JDK
+  android:
+    name: Package (android)
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      KEYSTORE: ${{ secrets.KEYSTORE }}
+      KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+        submodules: recursive
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Android workload
+      run: dotnet workload install android
+
+    - name: Build
+      run: |
+        # Android's version code (it refuses an install over a higher one), from the version: 0.3.0 is 300 (a
+        # pre-release, 0.3.0-beta.1, has its release's)
+        IFS=. read -r major minor patch <<< "${VERSION%%-*}"
+        code=$(( (major * 10000) + (minor * 100) + patch ))
+
+        signing=()
+        if [ -n "$KEYSTORE" ]; then
+          echo "$KEYSTORE" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/android.keystore"
+
+          signing=(-p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/android.keystore"
+                   -p:AndroidSigningKeyAlias=stompboxkeystore
+                   -p:AndroidSigningKeyPass=env:KEYSTORE_PASS -p:AndroidSigningStorePass=env:KEYSTORE_PASS)
+        else
+          echo "No KEYSTORE secret: signed with the debug key"
+        fi
+
+        dotnet publish StompboxUI/StompboxAndroid/StompboxAndroid.csproj -c Release -o stage \
+          -p:Version="$VERSION" -p:ApplicationDisplayVersion="$VERSION" -p:ApplicationVersion=$code \
+          -p:ContinuousIntegrationBuild=true "${signing[@]}"
+
+        rm -f "$RUNNER_TEMP/android.keystore"
+
+    - name: Archive
+      run: |
+        apk=$(ls stage/*-Signed.apk)
+        [ -f "$apk" ] || { echo "no signed APK in stage"; ls stage; exit 1; }
+
+        mkdir -p packages
+        cp "$apk" "packages/Stompbox-$VERSION-android.apk"
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: package-android
         path: packages/
         if-no-files-found: error

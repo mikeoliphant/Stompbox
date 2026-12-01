@@ -96,14 +96,15 @@ namespace Stompbox
             TextBox serverBox = new TextBox(256)
             {
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
-                DesiredWidth = 300
+                DesiredWidth = 300,
+                Prompt = "Server"
             };
             serverBox.SetText(serverName);
             stack.Children.Add(serverBox);
 
             stack.Children.Add(new TextBlock("Port:"));
 
-            TextBox portBox = new TextBox(5) { HorizontalAlignment = EHorizontalAlignment.Stretch };
+            TextBox portBox = new TextBox(5) { HorizontalAlignment = EHorizontalAlignment.Stretch, Prompt = "Port" };
             portBox.SetText(port);
             stack.Children.Add(portBox);
 

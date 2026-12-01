@@ -1633,8 +1633,13 @@ namespace Stompbox
             string folder = parameter.FilePath!;
             string[] extensions = parameter.FileExtensions ?? [];
 
+#if ANDROID
+            // No file dialogs (and never shown: Android is only a remote, which has no file menu)
+            string? source = null;
+#else
             string? source = Layout.Current.GetFile(lastImportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 folder + " (" + string.Join(", ", extensions) + ")", string.Join(",", extensions.Select(extension => extension.TrimStart('.'))));
+#endif
 
             if (string.IsNullOrEmpty(source))
                 return;
