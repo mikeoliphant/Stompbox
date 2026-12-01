@@ -65,7 +65,7 @@ The "stompbox" folder has the following sub-folders:
 
 The desktop remote app looks just like the plugin. There is also a mobile interface:
 
-![StompboxAndroid](https://github.com/mikeoliphant/StompboxUI/assets/6710799/3189e769-a28c-4e3b-8629-6846fb32de6c)
+<img width="480" height="854" alt="stompbox-mobile" src="https://github.com/user-attachments/assets/3aed47a5-85a9-4ee2-86b4-a943d44030a7" />
 
 Here is a video of it running on my pedalboard:
 
