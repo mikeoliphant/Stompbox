@@ -16,7 +16,7 @@ private:
 
 public:
 
-	NAMMultiBand(const std::string folderName, const std::vector<std::string> fileExtensions, const std::filesystem::path& basePath);
+	NAMMultiBand(const FileType& fileType);
 	virtual ~NAMMultiBand() {}
 	virtual void init(int samplingFreq);
 	float GetParameterValue(const StompBoxParameter& parameter) override;

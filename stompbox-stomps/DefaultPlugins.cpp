@@ -56,7 +56,7 @@ StompBox* CreateTonestackPlugin(PluginFactory& factory)
 
 StompBox* CreateGuitarConvolverPlugin(PluginFactory& factory)
 {
-	GuitarConvolver* convolver = new GuitarConvolver("Cabinets", { ".wav" }, factory.GetDataPath());
+	GuitarConvolver* convolver = new GuitarConvolver(factory.GetFileType("Cabinets", { ".wav" }));
 	convolver->Category = PluginCategory::Cab;
 
 	return convolver;
@@ -64,7 +64,7 @@ StompBox* CreateGuitarConvolverPlugin(PluginFactory& factory)
 
 StompBox* CreateConvolutionReverbPlugin(PluginFactory& factory)
 {
-	GuitarConvolver* reverb = new GuitarConvolver("Reverb", { ".wav" }, factory.GetDataPath());
+	GuitarConvolver* reverb = new GuitarConvolver(factory.GetFileType("Reverb", { ".wav" }));
 	reverb->Description = "Convolution reverb (impulse response)";
 	reverb->Category = PluginCategory::Reverb;
 
@@ -80,7 +80,7 @@ StompBox* CreateConvolutionReverbPlugin(PluginFactory& factory)
 
 StompBox* CreateNAMPlugin(PluginFactory& factory)
 {
-	NAM* nam = new NAM("NAM", { ".nam", ".json", ".aidax" }, factory.GetDataPath());
+	NAM* nam = new NAM(factory.GetFileType("NAM", { ".nam", ".json", ".aidax" }));
 	nam->Category = PluginCategory::Amp;
 
 	nam->InputGain = CreateInputGainPlugin(factory);
@@ -93,7 +93,7 @@ StompBox* CreateNAMPlugin(PluginFactory& factory)
 
 StompBox* CreateNAMMultiBandPlugin(PluginFactory& factory)
 {
-	NAMMultiBand* nam = new NAMMultiBand("NAM", { ".nam", ".json", ".aidax" }, factory.GetDataPath());
+	NAMMultiBand* nam = new NAMMultiBand(factory.GetFileType("NAM", { ".nam", ".json", ".aidax" }));
 	nam->Category = PluginCategory::Amp;
 
 	return nam;
@@ -330,7 +330,7 @@ StompBox* CreateTunerPlugin(PluginFactory& factory)
 
 StompBox* CreateAudioFilePlayerPlugin(PluginFactory& factory)
 {
-	AudioFilePlayer* player = new AudioFilePlayer("Music", { ".wav" }, factory.GetDataPath());
+	AudioFilePlayer* player = new AudioFilePlayer(factory.GetFileType("Music", { ".wav" }));
 
 	player->IsUserSelectable = false;
 

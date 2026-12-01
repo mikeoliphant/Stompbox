@@ -606,9 +606,10 @@ namespace Stompbox
 
         protected UIElement CreateFileControl(PluginParameter parameter)
         {
-            bool showOpenFolder = !StompboxClient.Instance.InClientMode;
+            // Only where the engine's folders are on this computer
+            bool showImport = !StompboxClient.Instance.InClientMode;
 
-            FileInterface fileInterface = new FileInterface(showOpenFolder ? parameter.FilePath : null, parameter.EnumValues)
+            FileInterface fileInterface = new FileInterface(parameter, showImport)
             {
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
                 VerticalAlignment = EVerticalAlignment.Top
@@ -1410,17 +1411,23 @@ namespace Stompbox
     }
 
     /// <summary>
-    /// A file parameter: a drop-down of its files, and, where the files are on this computer, a button opening their
-    /// folder.
+    /// A file parameter: a drop-down of its files, and, where the files are on this computer, a button importing a
+    /// file: copied into the parameter's folder, which the engine then scans again, and selected.
     /// </summary>
     public class FileInterface : HorizontalStack
     {
+        // Where the last import came from, to start the next one there
+        static string? lastImportFolder;
+
         public Action<int> SelectionChangedAction { get; set; }
 
+        PluginParameter parameter;
         DropDown<int> dropDown;
 
-        public FileInterface(string filePath, IList<string> fileNames)
+        public FileInterface(PluginParameter parameter, bool showImport)
         {
+            this.parameter = parameter;
+
             ChildSpacing = 2;
 
             dropDown = new DropDown<int>
@@ -1431,7 +1438,7 @@ namespace Stompbox
                 NoSelectionText = "---"
             };
 
-            dropDown.SetItems(fileNames.Select((name, index) => (name, index)), -1);
+            dropDown.SetItems((parameter.EnumValues ?? []).Select((name, index) => (name, index)), -1);
 
             dropDown.SelectAction = delegate
             {
@@ -1441,19 +1448,12 @@ namespace Stompbox
 
             Children.Add(dropDown);
 
-            if (!string.IsNullOrEmpty(filePath))
+            if (showImport && !string.IsNullOrEmpty(parameter.FilePath))
             {
                 Children.Add(new ImageButton("FileOpen")
                 {
                     VerticalAlignment = EVerticalAlignment.Stretch,
-                    ClickAction = delegate
-                    {
-                        try
-                        {
-                            OpenFolder(Path.Combine(StompboxClient.Instance.PluginPath, filePath));
-                        }
-                        catch { }
-                    }
+                    ClickAction = Import
                 });
             }
         }
@@ -1463,41 +1463,62 @@ namespace Stompbox
             dropDown.SelectIndex(index);
         }
 
-        static void OpenFolder(string folder)
+        void Import()
         {
-            if (OperatingSystem.IsWindows())
+            string folder = parameter.FilePath!;
+            string[] extensions = parameter.FileExtensions ?? [];
+
+            string? source = Layout.Current.GetFile(lastImportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                folder + " (" + string.Join(", ", extensions) + ")", string.Join(",", extensions.Select(extension => extension.TrimStart('.'))));
+
+            if (string.IsNullOrEmpty(source))
+                return;
+
+            lastImportFolder = Path.GetDirectoryName(source);
+
+            string name = Path.GetFileNameWithoutExtension(source);
+            string destination = Path.Combine(StompboxClient.Instance.PluginPath, folder, Path.GetFileName(source));
+
+            if (!extensions.Contains(Path.GetExtension(source).ToLowerInvariant()))
             {
-                System.Diagnostics.Process.Start("explorer.exe", folder);
+                ShowError("\"" + Path.GetFileName(source) + "\" is not a " + string.Join(", ", extensions) + " file.");
 
                 return;
             }
 
-            if (IsWsl())
+            // The list shows names without extensions: "x.nam" and "x.json" would be the same entry
+            if (File.Exists(destination) || (parameter.EnumValues ?? []).Contains(name, StringComparer.OrdinalIgnoreCase))
             {
-                // Windows Explorer, started in the folder: WSL hands it the folder as a \\wsl.localhost path
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", ".")
-                {
-                    WorkingDirectory = folder
-                });
+                ShowError("There is already a file named \"" + name + "\" in " + folder + ".");
 
                 return;
             }
 
             try
             {
-                System.Diagnostics.Process.Start("xdg-open", folder);
+                File.Copy(source, destination);
             }
-            catch (System.ComponentModel.Win32Exception)
+            catch (Exception ex)
             {
-                // No xdg-utils: GLib's opener, there on GNOME and most GTK desktops
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("gio") { ArgumentList = { "open", folder } });
+                ShowError("Could not import \"" + Path.GetFileName(source) + "\": " + ex.Message);
+
+                return;
             }
+
+            StompboxClient.Instance.RescanFiles(folder);
+
+            // This parameter's plugin may not be one the client's factory holds
+            parameter.UpdateEnumValues();
+
+            int index = Array.IndexOf(parameter.EnumValues ?? [], name);
+
+            if (index >= 0)
+                parameter.Value = index;
         }
 
-        // WSL has no file manager of its own, but runs Windows programs
-        static bool IsWsl()
+        static void ShowError(string message)
         {
-            return OperatingSystem.IsLinux() && (Environment.GetEnvironmentVariable("WSL_DISTRO_NAME") != null || File.Exists("/proc/sys/fs/binfmt_misc/WSLInterop"));
+            Layout.Current.ShowContinuePopup(new TextBlock(message) { Margin = new LayoutPadding(9) });
         }
     }
 

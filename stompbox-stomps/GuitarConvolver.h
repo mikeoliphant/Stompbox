@@ -145,11 +145,10 @@ private:
 	float impulseIndex = -1;
 	float wet = 1;
 	float dry = 0;
-	FileType fileType;
 	IRLoader irLoader;
 
 public:
-	GuitarConvolver(const std::string folderName, const std::vector<std::string> fileExtensions, const std::filesystem::path& basePath);
+	GuitarConvolver(const FileType& fileType);
 	virtual ~GuitarConvolver() {}
 	virtual void init(int samplingFreq) override;
 	void SetParameterValue(StompBoxParameter& parameter, float value) override;

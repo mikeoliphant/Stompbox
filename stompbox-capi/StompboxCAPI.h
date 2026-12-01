@@ -125,6 +125,9 @@ STOMPBOX_EXTERN bool GetParameterIsOutput(void* parameter);
 
 STOMPBOX_EXTERN const char* GetParameterFilePath(void* parameter);
 
+// A string vector (as GetParameterEnumValues): the file parameter's extensions (".nam"); null for other parameters
+STOMPBOX_EXTERN void* GetParameterFileExtensions(void* parameter);
+
 STOMPBOX_EXTERN const char* GetParameterDisplayFormat(void* parameter);
 
 #ifdef __cplusplus

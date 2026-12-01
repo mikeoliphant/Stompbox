@@ -200,6 +200,9 @@ namespace StompboxAPI
         public static extern IntPtr GetParameterFilePath(IntPtr parameter);
 
         [DllImport(STOMPBOX_LIB_NAME)]
+        public static extern IntPtr GetParameterFileExtensions(IntPtr parameter);
+
+        [DllImport(STOMPBOX_LIB_NAME)]
         public static extern IntPtr GetParameterDisplayFormat(IntPtr parameter);
 
 

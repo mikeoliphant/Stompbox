@@ -168,6 +168,26 @@ namespace Stompbox
         {
         }
 
+        /// <summary>
+        /// Has the engine scan a file folder again (after a file was added to it), then updates the file lists of the
+        /// folder's parameters here and the UI.
+        /// </summary>
+        public void RescanFiles(string folder)
+        {
+            SendCommand("RescanFiles \"" + folder + "\"");
+
+            foreach (IAudioPlugin plugin in PluginFactory.Plugins)
+            {
+                foreach (PluginParameter parameter in plugin.Parameters)
+                {
+                    if (parameter.FilePath == folder)
+                        parameter.UpdateEnumValues();
+                }
+            }
+
+            UpdateUI();
+        }
+
         public void Debug(string debugStr)
         {
             if (DebugAction != null)

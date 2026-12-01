@@ -27,6 +27,11 @@ namespace StompboxAPI
         }
 
         public IntPtr ParameterHandle { get; set; }
+
+        public override void UpdateEnumValues()
+        {
+            EnumValues = NativeApi.GetListFromStringVector(NativeApi.GetParameterEnumValues(nativeParameter)).ToArray();
+        }
     }
 
     public class UnmanagedAudioPlugin : AudioPluginBase, IAudioPlugin
@@ -87,10 +92,12 @@ namespace StompboxAPI
                 EParameterType paramType = (EParameterType)NativeApi.GetParameterType(nativeParameter);
 
                 string? filePath = null;
+                String[]? fileExtensions = null;
 
                 if (paramType == EParameterType.File)
                 {
                     filePath = Marshal.PtrToStringAnsi(NativeApi.GetParameterFilePath(nativeParameter));
+                    fileExtensions = NativeApi.GetListFromStringVector(NativeApi.GetParameterFileExtensions(nativeParameter)).ToArray();
                 }
 
                 String[]? enumValues = null;
@@ -136,6 +143,7 @@ namespace StompboxAPI
                     HostBPMSyncDenominator = NativeApi.GetParameterBPMSyncDenominator(nativeParameter),
                     ValueFormat = NativeApi.GetString(NativeApi.GetParameterDisplayFormat(nativeParameter)),
                     FilePath = filePath,
+                    FileExtensions = fileExtensions,
                     EnumValues = enumValues,
                     IntValues = intValues,
                 };

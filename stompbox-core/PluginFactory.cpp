@@ -74,6 +74,62 @@ void PluginFactory::ReleasePlugin(std::string id)
 	}
 }
 
+FileType& PluginFactory::GetFileType(const std::string& folderName, const std::vector<std::string>& fileExtensions)
+{
+	auto iter = fileTypes.find(folderName);
+
+	if (iter != fileTypes.end())
+		return *iter->second;
+
+	auto& fileType = fileTypes[folderName];
+
+	fileType = std::make_unique<FileType>(folderName, fileExtensions, dataBasePath);
+
+	return *fileType;
+}
+
+bool PluginFactory::RescanFiles(const std::string& folderName)
+{
+	auto iter = fileTypes.find(folderName);
+
+	if (iter == fileTypes.end())
+		return false;
+
+	FileType& fileType = *iter->second;
+
+	// Each file parameter of the folder and the name of its file: indices move when files are added
+
+	std::vector<std::pair<StompBoxParameter*, std::string>> selections;
+
+	for (auto& kv : loadedPlugins)
+	{
+		for (auto& param : kv.second->Parameters)
+		{
+			if (param.EnumValues != &fileType.GetFileNames())
+				continue;
+
+			int index = (int)param.GetValue();
+
+			selections.emplace_back(&param, ((index >= 0) && ((size_t)index < param.EnumValues->size())) ? (*param.EnumValues)[index] : "");
+		}
+	}
+
+	fileType.IndexFiles();
+
+	for (auto& [param, fileName] : selections)
+	{
+		const auto& fileNames = fileType.GetFileNames();
+
+		auto found = std::find(fileNames.begin(), fileNames.end(), fileName);
+
+		param->SetValue(fileName.empty() || (found == fileNames.end()) ? -1 : (float)(found - fileNames.begin()));
+	}
+
+	fprintf(stderr, "Rescanned %s: %zu files\n", folderName.c_str(), fileType.GetFileNames().size());
+
+	return true;
+}
+
 StompBox* PluginFactory::FindPlugin(std::string id)
 {
 	auto iter = loadedPlugins.find(id);

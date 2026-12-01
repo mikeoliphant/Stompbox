@@ -14,6 +14,8 @@ namespace Stompbox
             this.StompboxClient = stompboxClient;
         }
 
+        public IEnumerable<IAudioPlugin> Plugins => loadedPlugins.Values;
+
         public void ClearPlugins()
         {
             loadedPlugins.Clear();

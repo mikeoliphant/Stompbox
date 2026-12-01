@@ -1,7 +1,15 @@
 #pragma once
 
 #include <string>
+#include <vector>
+#include <algorithm>
 #include <filesystem>
+#include <sys/stat.h>
+
+#include "StompBox.h"
+
+// The files of one folder under the data path, of the given extensions. One per folder, shared by every plugin using
+// it (PluginFactory::GetFileType); PluginFactory::RescanFiles updates it.
 
 class FileType
 {
@@ -68,6 +76,27 @@ public:
 		return folderName;
 	}
 
+	const std::filesystem::path& GetFolderPath() const
+	{
+		return folderPath;
+	}
+
+	const std::vector<std::string>& GetFileExtensions() const
+	{
+		return fileExtensions;
+	}
+
+	// Makes a parameter a file parameter of this folder (value -1 for none)
+	void BindParameter(StompBoxParameter& param) const
+	{
+		param.ParameterType = PARAMETER_TYPE_FILE;
+		param.FilePath = folderName;
+		param.EnumValues = &fileNames;
+		param.FileExtensions = &fileExtensions;
+		param.DefaultValue = -1;
+		param.MinValue = -1;
+	}
+
 	const std::vector<std::string>& GetFileNames() const
 	{
 		return fileNames;
@@ -84,7 +113,7 @@ class FileLoader
 {
 private:
 	const FileType& fileType;
-	int loadedIndex;
+	std::filesystem::path loadedPath;	// Empty for none: by path, so a rescan that only moves indices reloads nothing
 	T* loadedData;
 	T* stagedData;
 	T* toDeleteData;
@@ -101,7 +130,6 @@ protected:
 public:
 	FileLoader(const FileType& fileType) :
 		fileType(fileType),
-		loadedIndex(-1),
 		loadedData(nullptr),
 		stagedData(nullptr),
 		toDeleteData(nullptr),
@@ -129,28 +157,46 @@ public:
 
 	void LoadIndex(int index)
 	{
-		if (index != loadedIndex)
-		{
-			loadedIndex = index;
+		std::filesystem::path path;
 
-			if (index == -1)
-			{
-				stagedData = nullptr;
-			}
-			else
-			{
-				if (toDeleteData != nullptr)
-				{
-					delete toDeleteData;
-					toDeleteData = nullptr;
-				}
+		if ((index >= 0) && ((size_t)index < fileType.GetFilePaths().size()))
+			path = fileType.GetFilePaths()[index];
 
-				stagedData = LoadFromFile(fileType.GetFilePaths()[index]);
-			}
-
-			haveStagedData = true;
-		}
+		if (path != loadedPath)
+			LoadPath(path);
 	}
+
+	// Loads the current file again (after a sample rate change)
+	void Reload()
+	{
+		if (!loadedPath.empty())
+			LoadPath(loadedPath);
+	}
+
+private:
+	void LoadPath(const std::filesystem::path& path)
+	{
+		loadedPath = path;
+
+		if (path.empty())
+		{
+			stagedData = nullptr;
+		}
+		else
+		{
+			if (toDeleteData != nullptr)
+			{
+				delete toDeleteData;
+				toDeleteData = nullptr;
+			}
+
+			stagedData = LoadFromFile(path);
+		}
+
+		haveStagedData = true;
+	}
+
+public:
 
 	T* GetCurrentData()
 	{

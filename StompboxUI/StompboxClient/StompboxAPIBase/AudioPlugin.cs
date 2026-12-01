@@ -122,6 +122,8 @@ namespace Stompbox
         public string DisplayValue { get { return String.Format(ValueFormat, Value); } }
         // Set for file parameters only
         public String? FilePath { get; set; }
+        // Set for file parameters only: the extensions, with the dot (".nam")
+        public String[]? FileExtensions { get; set; }
         // Set for enum and file parameters only
         public String[]? EnumValues { get; set; }
         // Set for int parameters only
@@ -138,6 +140,13 @@ namespace Stompbox
             }
         }
         public Func<float>? GetValue { get; set; }
+
+        /// <summary>
+        /// Reads an enum or file parameter's values again from the engine (after a rescan of its folder).
+        /// </summary>
+        public virtual void UpdateEnumValues()
+        {
+        }
         public Action<float>? SetValue { get; set; }
         public Action? UpdateBPMSync { get; set; }
 

@@ -11,6 +11,14 @@ void StompBoxParameter::SetValue(float value)
 	return Stomp->SetParameterValue(*this, value);
 }
 
+float StompBoxParameter::GetMaxValue() const
+{
+	if ((ParameterType == PARAMETER_TYPE_FILE) && (EnumValues != nullptr))
+		return (float)EnumValues->size() - 1;
+
+	return MaxValue;
+}
+
 StompBox::StompBox()
 {
 }
@@ -45,7 +53,7 @@ void StompBox::init(int newSamplingFreq)
 
 void StompBox::SetParameterValue(StompBoxParameter &param, float value)
 {
-	*(param.SourceVariable) = std::clamp(value, param.MinValue, param.MaxValue);
+	*(param.SourceVariable) = std::clamp(value, param.MinValue, std::max(param.MinValue, param.GetMaxValue()));
 }
 
 float StompBox::GetParameterValue(const StompBoxParameter& param)

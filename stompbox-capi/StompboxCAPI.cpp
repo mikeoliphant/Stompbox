@@ -295,7 +295,7 @@ float GetParameterMinValue(void* parameter)
 
 float GetParameterMaxValue(void* parameter)
 {
-	return ((StompBoxParameter*)(void*)parameter)->MaxValue;
+	return ((StompBoxParameter*)(void*)parameter)->GetMaxValue();
 }
 
 float GetParameterDefaultValue(void* parameter)
@@ -360,6 +360,11 @@ bool GetParameterIsOutput(void* parameter)
 const char* GetParameterFilePath(void* parameter)
 {
 	return ((StompBoxParameter*)(void*)parameter)->FilePath.c_str();
+}
+
+void* GetParameterFileExtensions(void* parameter)
+{
+	return (void*)(((StompBoxParameter*)(void*)parameter)->FileExtensions);
 }
 
 const char* GetParameterDisplayFormat(void* parameter)

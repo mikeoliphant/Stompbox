@@ -59,12 +59,14 @@ struct StompBoxParameter
 	int BPMSyncDenominator = 0;
 	bool IsAdvanced = false;
 	bool IsOutput = false;
-	std::string FilePath;
+	std::string FilePath;	// File parameters: the folder, under the data path
 	const std::vector<std::string>* EnumValues = nullptr;
+	const std::vector<std::string>* FileExtensions = nullptr;	// File parameters: ".nam" and the like
 	bool IsDirty = false;
 	bool SuppressSave = false;
 	float GetValue() const;
 	void SetValue(float value);
+	float GetMaxValue() const;	// A file parameter's from its list, which a rescan can change
 };
 
 

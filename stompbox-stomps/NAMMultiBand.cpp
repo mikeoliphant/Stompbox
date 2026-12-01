@@ -1,8 +1,8 @@
 #include "NAMMultiBand.h"
 #include "Gain.h"
 
-NAMMultiBand::NAMMultiBand(const std::string folderName, const std::vector<std::string> fileExtensions, const std::filesystem::path& basePath) :
-	nam(folderName, fileExtensions, basePath)
+NAMMultiBand::NAMMultiBand(const FileType& fileType) :
+	nam(fileType)
 {
     Name = "NAMMulti";
 

@@ -439,7 +439,7 @@ void PluginProcessor::AppendParamDef(std::string& dump, const StompBoxParameter&
     dump.append(std::to_string(param.MinValue));
 
     dump.append(" MaxValue ");
-    dump.append(std::to_string(param.MaxValue));
+    dump.append(std::to_string(param.GetMaxValue()));
 
     dump.append(" DefaultValue ");
     dump.append(std::to_string(param.DefaultValue));
@@ -549,14 +549,14 @@ void PluginProcessor::AppendParams(std::string& dump, const StompBox& plugin, bo
             {
                 int enumIndex = (int)param.GetValue();
 
-                if ((enumIndex >= 0) && (enumIndex <= param.MaxValue))
+                if ((enumIndex >= 0) && (enumIndex <= param.GetMaxValue()))
                     dump.append((*param.EnumValues)[enumIndex]);
             }
             else if (param.ParameterType == PARAMETER_TYPE_FILE)
             {
                 int enumIndex = (int)param.GetValue();
 
-                if ((enumIndex >= 0) && (enumIndex <= param.MaxValue))
+                if ((enumIndex >= 0) && (enumIndex <= param.GetMaxValue()))
                 {
                     dump.append("\"");
                     dump.append((*param.EnumValues)[enumIndex]);
@@ -1009,6 +1009,14 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                 }
             }
         }
+        else if (commandWords[0] == "RescanFiles")
+        {
+            // After files were added to a folder: its file parameters get the new list, keeping their file
+            if ((commandWords.size() < 2) || !pluginFactory.RescanFiles(commandWords[1]))
+            {
+                err.append("Bad Folder");
+            }
+        }
         else if (commandWords[0] == "ReleasePlugin")
         {
             if (commandWords.size() > 1)
@@ -1319,7 +1327,7 @@ bool PluginProcessor::HandleMidiCommand(int midiCommand, int midiData1, int midi
 
                             if (parameter != nullptr)
                             {
-                                float value = parameter->MinValue + ((parameter->MaxValue - parameter->MinValue) * ((float)midiData2 / 127.0f));
+                                float value = parameter->MinValue + ((parameter->GetMaxValue() - parameter->MinValue) * ((float)midiData2 / 127.0f));
 
                                 parameter->SetValue(value);
 
