@@ -40,7 +40,7 @@ Download from [the releases section of this repo](https://github.com/mikeoliphan
 - **Windows:** the installer (`Stompbox-<version>-setup.exe`) installs the standalone application, the remote and, optionally, the plugin (CLAP and VST3). Or use the zip.
 - **Linux:** the tarball (`Stompbox-<version>-linux-x64.tar.gz`) has the standalone application, the remote, the plugin and stompbox-jack.
 - **Raspberry Pi:** `stompbox-jack-<version>-rpi4.tar.gz` or `-rpi5` has stompbox-jack.
-- **Android:** `Stompbox-<version>-android.apk` is the remote, with the mobile interface. Open it on your phone to install it (you may have to allow installing apps from your browser or file manager). If you have a version from before 0.3.0 installed, uninstall it: the new one installs as a separate app.
+- **Android:** `Stompbox-<version>-android.tar.gz` has the remote, with the mobile interface, as an APK. Copy the APK to your phone and open it there to install it (you may have to allow installing apps from your browser or file manager). If you have a version from before 0.3.0 installed, uninstall it: the new one installs as a separate app.
 
 The packages' README.txt says where everything goes. The plugin needs the [.NET 10 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (the Desktop Runtime on Windows).
 

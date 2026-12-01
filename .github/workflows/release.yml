@@ -1,6 +1,6 @@
 # Makes a release, by hand (Actions > Release > Run workflow): builds Stompbox's packages (package.yml: a zip for
-# Windows, a tarball for Linux, the Windows installer, stompbox-jack for Raspberry Pi 4 and 5, and the Android remote's
-# APK, signed with the release key) and creates a draft
+# Windows, a tarball for Linux, the Windows installer, stompbox-jack for Raspberry Pi 4 and 5, and a tarball with the
+# Android remote's APK, signed with the release key) and creates a draft
 # GitHub release on the tag v<version>, with the packages attached and no notes. Write the notes and publish it on
 # GitHub.
 #
@@ -147,7 +147,7 @@ jobs:
         assets=(packages/Stompbox-"$VERSION"-setup.exe packages/Stompbox-"$VERSION"-win-x64.zip
                 packages/Stompbox-"$VERSION"-linux-x64.tar.gz
                 packages/stompbox-jack-"$VERSION"-rpi4.tar.gz packages/stompbox-jack-"$VERSION"-rpi5.tar.gz
-                packages/Stompbox-"$VERSION"-android.apk)
+                packages/Stompbox-"$VERSION"-android.tar.gz)
         for f in "${assets[@]}"; do
           [ -f "$f" ] || { echo "missing $f"; ls packages; exit 1; }
         done

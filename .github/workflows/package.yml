@@ -17,7 +17,8 @@
 #   package-win-x64     Stompbox-<version>-win-x64.zip and Stompbox-<version>-setup.exe
 #   package-linux-x64   Stompbox-<version>-linux-x64.tar.gz
 #   package-rpi4/5      stompbox-jack-<version>-rpi4.tar.gz, -rpi5 (stompbox-jack cross-built for Raspberry Pi OS)
-#   package-android     Stompbox-<version>-android.apk (the remote for Android), signed with the release key from the
+#   package-android     Stompbox-<version>-android.tar.gz: the APK (the remote for Android), its README and licenses;
+#                       the APK signed with the release key from the
 #                       KEYSTORE and KEYSTORE_PASS secrets (callers pass them: secrets: inherit), or the debug key
 #                       without them (a fork's pull request)
 name: Package
@@ -339,13 +340,38 @@ jobs:
 
         rm -f "$RUNNER_TEMP/android.keystore"
 
+    # A tarball with the APK, its README and the licenses: the build's licenses/ (each project's, kept by hand in each
+    # repository) and .NET for Android's (the runtime in the APK)
     - name: Archive
       run: |
         apk=$(ls stage/*-Signed.apk)
         [ -f "$apk" ] || { echo "no signed APK in stage"; ls stage; exit 1; }
 
-        mkdir -p packages
-        cp "$apk" "packages/Stompbox-$VERSION-android.apk"
+        folder=Stompbox-$VERSION-android
+        out=StompboxUI/StompboxAndroid/bin/Release/net10.0-android
+        [ -d $out/licenses ] || { echo "no licenses in $out"; exit 1; }
+
+        mkdir -p package/$folder packages
+        cp "$apk" package/$folder/Stompbox-$VERSION-android.apk
+        cp Packaging/README-android.txt package/$folder/README.txt
+        cp LICENSE.md package/$folder/
+        cp -r $out/licenses package/$folder/
+
+        # .NET for Android and the .NET runtime it embeds: their packs (the SDK's packs folder or the NuGet cache),
+        # newest version of each
+        runtime_licenses() {
+          local dir
+          dir=$( (ls -d "$DOTNET_ROOT"/packs/$1/$2/ ~/.nuget/packages/${1,,}/$2/ 2>/dev/null) | sort -V | tail -1)
+          [ -n "$dir" ] || { echo "no $1 pack"; exit 1; }
+          mkdir -p "package/$folder/licenses/$3"
+          cp "$dir"LICENSE.TXT "$dir"THIRD-PARTY-NOTICES.TXT "package/$folder/licenses/$3/"
+        }
+
+        runtime_licenses "Microsoft.Android.Runtime.Mono.*.android-arm64" "*" ".NET for Android"
+        runtime_licenses Microsoft.NETCore.App.Runtime.Mono.android-arm64 "10.*" .NET
+
+        ls package/$folder/licenses
+        tar -czf "packages/$folder.tar.gz" --owner=0 --group=0 -C package $folder
 
     - name: Upload
       uses: actions/upload-artifact@v7
