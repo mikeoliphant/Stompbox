@@ -357,6 +357,23 @@ namespace Stompbox
                 foregroundColor = new UIColor(30, 30, 30);
         }
 
+        // The plugin's style, as the dials: the thumb in the foreground color, the groove a gray (light on dark plugins,
+        // dark on light ones) a little toward the box's color, the fill the foreground at half alpha over the groove,
+        // and a ring that shows black or white while hovered or dragged
+        protected void SetSliderColors(Slider slider)
+        {
+            bool darkPlugin = (ContrastColor == UIColor.Black);
+
+            UIColor grooveGray = darkPlugin ? new UIColor(170, 170, 170) : new UIColor(60, 60, 60);
+            UIColor trackColor = UIColor.Lerp(grooveGray, backgroundColor, 0.25f);
+
+            slider.ThumbColor = foregroundColor;
+            slider.TrackColor = trackColor;
+            slider.FillColor = UIColor.Lerp(trackColor, foregroundColor, 0.5f);
+            slider.RingColor = foregroundColor;
+            slider.ActiveRingColor = ContrastColor;
+        }
+
         protected virtual void AddControls(Dock dock)
         {
         }
@@ -430,6 +447,8 @@ namespace Stompbox
                         DefaultValue = parameter.GetNormalizedValue(parameter.DefaultValue),
                         Value = parameter.GetNormalizedValue(parameter.Value)
                     };
+
+                    SetSliderColors(slider);
 
                     slider.ValueChanged = delegate
                     {
