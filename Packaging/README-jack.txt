@@ -6,6 +6,9 @@ Source code and license information can be found here:
 
 https://github.com/mikeoliphant/Stompbox
 
+Stompbox is licensed under the GPLv3 (LICENSE.md). The licenses folder has the licenses of the other software in this
+package.
+
 stompbox-jack is Stompbox without an interface, as a JACK client, for a Raspberry Pi pedalboard. Control it over the
 network with StompboxRemote (in the Windows and Linux packages), connecting to the Pi's address (TCP port 24639).
 

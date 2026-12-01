@@ -1,0 +1,99 @@
+Stompbox third-party notices
+
+Stompbox is licensed under the GNU General Public License v3 (see LICENSE.md). Its source is at
+https://github.com/mikeoliphant/Stompbox: each release's tag, with its dependencies as git submodules at the commits
+that tag pins.
+
+This file covers the third-party code built into Stompbox's native engine (stompbox-capi, stompbox-jack), apart from
+NeuralAudio's. The other software in a Stompbox package has its own folder next to this one in licenses/ (NeuralAudio,
+AudioPlugSharp, UILayout, ...).
+
+Kept by hand: when a dependency is added or its version changes, update this file.
+
+Many of the effects are generated with Faust (https://faust.grame.fr), and some are based in part or whole on
+guitarix's Faust sources (https://github.com/brummer10/guitarix, GPL).
+
+===============================================================================
+WDL (convoengine, fft)
+https://github.com/justinfrankel/WDL
+===============================================================================
+
+Copyright (C) 2006 and later Cockos Incorporated
+Copyright 1999 D. J. Bernstein (the FFT, based on DJBFFT: http://cr.yp.to/djbfft.html)
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+
+===============================================================================
+r8brain-free-src
+https://github.com/avaneev/r8brain-free-src
+===============================================================================
+
+MIT License
+
+Copyright (c) 2013-2023 Aleksey Vaneev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================
+denormal handling (architecture.hpp, from Aether)
+https://github.com/Dougal-s/Aether
+===============================================================================
+
+MIT License
+
+Copyright (c) 2021 Dougal Stewart
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================
+dr_wav (dr_libs)
+https://github.com/mackron/dr_libs
+===============================================================================
+
+dr_wav is public domain (or MIT No Attribution, at your choice): no notice is required. Credited with thanks.

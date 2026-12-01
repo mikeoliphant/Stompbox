@@ -9,6 +9,9 @@
 #   vst3/StompboxPlugin.vst3/    the VST3 plugin
 #   stompbox-jack/               stompbox-jack, the JACK client (Linux only)
 #   README.txt
+#   LICENSE.md                   Stompbox's license (GPLv3)
+#   licenses/                    the licenses and notices of everything in the package, a folder per component (the
+#                                applications and bundles carry their own)
 #
 # The artifacts:
 #   package-win-x64     Stompbox-<version>-win-x64.zip and Stompbox-<version>-setup.exe
@@ -173,6 +176,26 @@ jobs:
 
         cp Packaging/README.txt stage/
 
+    # The licenses: each project's build puts its own and its dependencies' in licenses/ (kept by hand in each
+    # repository), so the applications and bundles already carry them. Gathered here at the top as well, with the .NET
+    # runtime's (the applications are self-contained) and Stompbox's license.
+    - name: Licenses
+      run: |
+        mkdir -p stage/licenses
+
+        for dir in stage/Stompbox/lib/licenses stage/StompboxRemote/lib/licenses stage/clap/StompboxPlugin/licenses; do
+          [ -d "$dir" ] || { echo "no $dir"; exit 1; }
+          cp -rn "$dir"/. stage/licenses/
+        done
+
+        # The runtime pack the publish used: .NET 10's newest
+        runtime=$(ls -d ~/.nuget/packages/microsoft.netcore.app.runtime.$RID/10.*/ | sort -V | tail -1)
+        mkdir -p stage/licenses/.NET
+        cp "$runtime"LICENSE.TXT "$runtime"THIRD-PARTY-NOTICES.TXT stage/licenses/.NET/
+
+        cp LICENSE.md stage/
+        ls stage/licenses
+
     # A zip on Windows; a tarball on Linux, which keeps the executables' permissions (set here, to be sure), in a
     # folder named as the tarball
     - name: Archive
@@ -250,6 +273,12 @@ jobs:
         cp build-$TARGET/stompbox-jack/stompbox-jack stage/$folder/
         chmod +x stage/$folder/stompbox-jack
         cp Packaging/README-jack.txt stage/$folder/README.txt
+
+        # Stompbox's license, and the licenses of the engine's third-party code (Stompbox's and NeuralAudio's)
+        cp LICENSE.md stage/$folder/
+        mkdir -p stage/$folder/licenses/Stompbox stage/$folder/licenses/NeuralAudio
+        cp THIRD-PARTY-NOTICES.txt stage/$folder/licenses/Stompbox/
+        cp Dependencies/NeuralAudio/LICENSE Dependencies/NeuralAudio/THIRD-PARTY-NOTICES.txt stage/$folder/licenses/NeuralAudio/
 
         tar -czf "packages/$folder.tar.gz" --owner=0 --group=0 -C stage $folder
 

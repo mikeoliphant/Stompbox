@@ -6,6 +6,9 @@ Source code and license information can be found here:
 
 https://github.com/mikeoliphant/Stompbox
 
+Stompbox is licensed under the GPLv3 (LICENSE.md). The licenses folder has the licenses of the other software in this
+package.
+
 This package has Stompbox as an application, as a remote, and as a plugin for DAWs (Digital Audio Workstations):
 
 - Stompbox: the application. Run StompboxHost (StompboxHost.exe on Windows) in that folder.

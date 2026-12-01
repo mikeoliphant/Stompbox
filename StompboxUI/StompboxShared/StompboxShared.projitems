@@ -22,4 +22,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)NoteUtil.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)SysExMapper.cs" />
   </ItemGroup>
+  <!-- Stompbox's license, to licenses/Stompbox/ in every app's build output -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\..\LICENSE.md" Link="licenses\Stompbox\LICENSE.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
 </Project>

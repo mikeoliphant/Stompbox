@@ -40,6 +40,8 @@ Name: "plugins"; Description: "The Stompbox plugin for DAWs (CLAP and VST3; need
 [Files]
 Source: "{#SourceDir}\Stompbox\*"; DestDir: "{app}\Stompbox"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#SourceDir}\StompboxRemote\*"; DestDir: "{app}\StompboxRemote"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\LICENSE.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; The plugin goes where DAWs look for it: Common Files\CLAP and Common Files\VST3, in Program Files for everyone, or
 ; in %LOCALAPPDATA%\Programs\Common for the current user ({autocf64} is whichever the installation is).
 Source: "{#SourceDir}\clap\*"; DestDir: "{autocf64}\CLAP"; Flags: ignoreversion recursesubdirs createallsubdirs; Tasks: plugins

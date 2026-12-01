@@ -23,4 +23,12 @@
 		</None>
 	</ItemGroup>
 
+	<!-- The engine's third-party notices (Stompbox's own and NeuralAudio's), to licenses/ in every build output with
+	     the engine -->
+	<ItemGroup>
+		<None Include="..\..\..\THIRD-PARTY-NOTICES.txt" Link="licenses\Stompbox\THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+		<None Include="..\..\..\Dependencies\NeuralAudio\LICENSE" Link="licenses\NeuralAudio\LICENSE" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+		<None Include="..\..\..\Dependencies\NeuralAudio\THIRD-PARTY-NOTICES.txt" Link="licenses\NeuralAudio\THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+	</ItemGroup>
+
 </Project>
