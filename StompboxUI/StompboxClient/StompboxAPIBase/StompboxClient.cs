@@ -25,6 +25,8 @@ namespace Stompbox
         public Action<int, int, int>? MidiCallback { get; set; }
 
         public virtual bool Connected { get { return false; } }
+        /// <summary>Why the last <see cref="Connect"/> failed (empty if it didn't).</summary>
+        public string ConnectError { get; protected set; } = "";
         public float BPM { get; set; }
         public bool InClientMode { get; protected set; }
         public bool AllowMidiMapping { get; set; }

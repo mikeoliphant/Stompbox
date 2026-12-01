@@ -96,9 +96,11 @@ namespace StompboxAPI
             {
                 this.connectCallback = connectCallback;
 
-                Debug("Connect to server: " + serverName);
+                Debug("Connect to server: " + serverName + ":" + port);
 
-                networkClient.Start(serverName, 24639, ConnectCallback);
+                ConnectError = "";
+
+                networkClient.Start(serverName, port, ConnectCallback);
             }
         }
 
@@ -125,6 +127,8 @@ namespace StompboxAPI
             else
             {
                 Debug("Connect failed");
+
+                ConnectError = networkClient.LastError;
 
                 connectCallback?.Invoke(false);
             }

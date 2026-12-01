@@ -799,7 +799,7 @@ namespace Stompbox
         public PluginPicker PluginPicker { get; set; }
 
         string slotName;
-        VerticalStack controlStack;
+        protected VerticalStack controlStack;
         Menu menu = new Menu();
         List<MenuItem> menuItems = new List<MenuItem>();
         protected bool showOptionsMenu = true;
@@ -1268,22 +1268,25 @@ namespace Stompbox
 
             showOptionsMenu = false;
 
-            HorizontalStack stack = new HorizontalStack
+            // The name and knob (the control stack), with the power lamp at the bottom
+            base.AddControls(dock);
+
+            // The level under the knob (to keep the plugin narrow), in the height left above the lamp
+            float lampHeight = 0;
+
+            foreach (UIElement child in dock.Children)
             {
-                HorizontalAlignment = EHorizontalAlignment.Stretch,
-                VerticalAlignment = EVerticalAlignment.Stretch,
-                ChildSpacing = 4
+                if (child is PowerButton lamp)
+                    lamp.GetSize(out _, out lampHeight);
+            }
+
+            levelDisplay = new AudioLevelDisplay
+            {
+                HorizontalAlignment = EHorizontalAlignment.Center,
+                Margin = new LayoutPadding(0, 0, 0, lampHeight + controlStack.ChildSpacing)
             };
-            dock.Children.Add(stack);
 
-            Dock controlDock = new Dock();
-            stack.Children.Add(controlDock);
-
-            base.AddControls(controlDock);
-
-            levelDisplay = new AudioLevelDisplay() { VerticalAlignment = EVerticalAlignment.Center };
-
-            stack.Children.Add(levelDisplay);
+            controlStack.Children.Add(levelDisplay);
         }
 
         protected override void DrawContents()
@@ -1985,19 +1988,25 @@ namespace Stompbox
 
         ImageElement activeLevelImage;
         double lastValue = 0;
+        float lastHeight = 0;
         double clip = 0;
 
+        /// <summary>
+        /// The meter at its image's width, as high as layout makes it (stretched: it asks for no height of its own), the
+        /// image scaled to that.
+        /// </summary>
         public AudioLevelDisplay()
         {
             WarnLevel = 0.8f;
             HorizontalAlignment = EHorizontalAlignment.Left;
-            VerticalAlignment = EVerticalAlignment.Top;
+            VerticalAlignment = EVerticalAlignment.Stretch;
 
             // The gaps (transparent in the image)
             BackgroundColor = GapColor;
 
             Children.Add(new ImageElement("LevelDisplay")
             {
+                VerticalAlignment = EVerticalAlignment.Stretch,
                 Color = UnlitColor,
             });
 
@@ -2008,6 +2017,13 @@ namespace Stompbox
             };
             activeLevelImage.Visible = false;
             Children.Add(activeLevelImage);
+        }
+
+        protected override void GetContentSize(out float width, out float height)
+        {
+            base.GetContentSize(out width, out _);
+
+            height = 0;
         }
 
         public void SetValue(double value)
@@ -2034,22 +2050,22 @@ namespace Stompbox
                 activeLevelImage.Color = UIColor.Orange;
             }
 
-            if (value != lastValue)
+            // Sized again for a new value, or a new height from layout
+            if ((value != lastValue) || (ContentBounds.Height != lastHeight))
             {
                 lastValue = value;
+                lastHeight = ContentBounds.Height;
 
                 double logLevel = Math.Min(Math.Log10((value * 9.0) + 1.0), 1.0);
 
                 // In the image's pixels (its sheet's density)
-                int height = (int)((double)activeLevelImage.Image.Height * logLevel);
+                int imageHeight = activeLevelImage.Image.Height;
+                int height = Math.Min((int)(imageHeight * logLevel), imageHeight);
 
-                if (height > activeLevelImage.Image.Height)
-                    height = activeLevelImage.Image.Height;
+                activeLevelImage.SourceRectangle = new Rectangle(0, imageHeight - height, activeLevelImage.Image.Width, height);
 
-                activeLevelImage.SourceRectangle = new Rectangle(0, activeLevelImage.Image.Height - height, activeLevelImage.Image.Width, height);
-
-                // The cropped image at its own size, so the segments stay on whole pixels
-                activeLevelImage.DesiredHeight = height / activeLevelImage.Image.Density;
+                // That part of the meter's height (the image is scaled to it)
+                activeLevelImage.DesiredHeight = ContentBounds.Height * height / imageHeight;
                 activeLevelImage.Visible = (logLevel > 0);
 
                 UpdateContentLayout();

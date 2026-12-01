@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)AudioPlugin.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)PluginFactory.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)RemoteSettings.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)StompboxClient.cs" />
   </ItemGroup>
 </Project>

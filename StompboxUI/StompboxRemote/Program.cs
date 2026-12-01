@@ -5,7 +5,7 @@ using UILayout;
 
 RemoteClient client = new();
 
-InterfaceBase.InterfaceType = EStompboxInterfaceType.DAW;
+InterfaceBase.InterfaceType = EStompboxInterfaceType.Mobile;
 
 StompboxLayout layout = new StompboxLayout();
 

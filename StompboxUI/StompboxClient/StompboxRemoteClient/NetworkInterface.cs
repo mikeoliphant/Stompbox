@@ -26,56 +26,59 @@ namespace StompboxAPI
         {
         }
 
+        /// <summary>
+        /// Connects (waiting up to 5 seconds). On success, the result callback is called from the reading thread once
+        /// it's ready for responses; on failure, it's called before this returns, with <see cref="LastError"/> saying why.
+        /// </summary>
         public bool Start(string serverName, int port, Action<bool> resultCallback)
         {
             this.resultCallback = resultCallback;
 
+            LastError = "";
+
+            TcpClient newClient = new TcpClient();
+
+            client = newClient;
+
+            Debug("** Connecting to " + serverName + ":" + port);
+
             try
             {
-                Debug("** Connecting to " + serverName + ":" + port);
-
-                TcpClient newClient = new TcpClient();
-
-                client = newClient;
-
-                var connectionTask = newClient.ConnectAsync(serverName, port).ContinueWith(task =>
-                    {
-                        return task.IsFaulted ? null : newClient;
-                    }, TaskContinuationOptions.ExecuteSynchronously);
-                var timeoutTask = Task.Delay(5000)
-                    .ContinueWith<TcpClient?>(task => null, TaskContinuationOptions.ExecuteSynchronously);
-                var resultTask = Task.WhenAny(connectionTask, timeoutTask).Unwrap();
-
-                var resultTcpClient = resultTask.GetAwaiter().GetResult();
-
-                if (newClient.Connected)
-                {
-                    NetworkStream newStream = newClient.GetStream();
-
-                    stream = newStream;
-
-                    Connected = true;
-
-                    Debug("** Connected!");
-
-                    runThread = new Thread(() => RunServer(newClient, newStream));
-                    runThread.Start();
-                }
-
-                resultCallback(newClient.Connected);
-
-                return newClient.Connected;
+                if (!newClient.ConnectAsync(serverName, port).Wait(5000))
+                    LastError = "Timed out";
             }
             catch (Exception ex)
             {
-                LastError = ex.ToString();
+                LastError = ex.GetBaseException().Message;
+            }
+
+            if (!newClient.Connected)
+            {
+                if (LastError == "")
+                    LastError = "Not connected";
 
                 Debug("** Connect failed with: " + LastError);
 
+                newClient.Close();
+
                 resultCallback(false);
+
+                return false;
             }
 
-            return false;
+            NetworkStream newStream = newClient.GetStream();
+
+            stream = newStream;
+
+            Connected = true;
+
+            Debug("** Connected!");
+
+            // It calls the result callback
+            runThread = new Thread(() => RunServer(newClient, newStream));
+            runThread.Start();
+
+            return true;
         }
 
         void Debug(string debugStr)

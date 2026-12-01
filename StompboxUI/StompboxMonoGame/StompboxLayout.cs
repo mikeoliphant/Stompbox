@@ -9,6 +9,7 @@ namespace Stompbox
         public static StompboxLayout Instance { get; private set; }
 
         bool clientConnected = true;
+        RemoteSettings remoteSettings;
 
         public StompboxLayout()
         {
@@ -34,32 +35,113 @@ namespace Stompbox
             InterfaceBase.SetInterfaceType(InterfaceBase.InterfaceType);
         }
 
+        /// <summary>Connects to the saved server (the default one at first).</summary>
         public void Connect()
         {
             clientConnected = false;
 
-            string serverName = "raspberrypi";
+            remoteSettings ??= RemoteSettings.Load(StompboxClient.Instance);
 
-            StompboxClient.Instance.Connect(serverName, 24639, ConnectCallback);
+            Connect(remoteSettings.ServerName, remoteSettings.Port);
         }
 
-        void ConnectCallback(bool connected)
+        void Connect(string serverName, int port)
         {
-            if (!connected)
+            StompboxClient.Instance.Connect(serverName, port, delegate (bool connected)
             {
-                Layout.Current.ShowTextInputPopup("Enter server:", "raspberrypi", delegate (string serverName)
+                if (connected)
                 {
-                    try
-                    {
-                        StompboxClient.Instance.Connect(serverName, 24639, ConnectCallback);
-                    }
-                    catch { }
+                    clientConnected = true;
+
+                    // Saved once it works, so a mistyped server isn't kept
+                    remoteSettings.ServerName = serverName;
+                    remoteSettings.Port = port;
+
+                    remoteSettings.Save(StompboxClient.Instance);
+                }
+                else
+                {
+                    ShowConnectDialog(serverName, port.ToString(), "Couldn't connect to " + serverName + ":" + port + "\n" + StompboxClient.Instance.ConnectError);
+                }
+            });
+        }
+
+        /// <summary>
+        /// The error, then the server and port to try. No Cancel (Escape does nothing): the remote can't work
+        /// without a connection.
+        /// </summary>
+        void ShowConnectDialog(string serverName, string port, string error)
+        {
+            VerticalStack stack = new VerticalStack
+            {
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                ChildSpacing = 6
+            };
+
+            // In orange, a line each, cut short to the dialog's width (the server box sets it); the whole line is the tooltip
+            foreach (string errorLine in error.Split('\n'))
+            {
+                stack.Children.Add(new FittedTextBlock
+                {
+                    Text = errorLine,
+                    TextColor = UIColor.Orange,
+                    HorizontalAlignment = EHorizontalAlignment.Stretch,
+                    RequestTextWidth = false
                 });
             }
-            else
+
+            stack.Children.Add(new TextBlock("Server:"));
+
+            // A text box has no width of its own
+            TextBox serverBox = new TextBox(256)
             {
-                clientConnected = true;
-            }
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                DesiredWidth = 300
+            };
+            serverBox.SetText(serverName);
+            stack.Children.Add(serverBox);
+
+            stack.Children.Add(new TextBlock("Port:"));
+
+            TextBox portBox = new TextBox(5) { HorizontalAlignment = EHorizontalAlignment.Stretch };
+            portBox.SetText(port);
+            stack.Children.Add(portBox);
+
+            InputDialog dialog = null;
+
+            Action connect = delegate
+            {
+                dialog.Exit();
+
+                string newServerName = serverBox.GetText().Trim();
+                string newPort = portBox.GetText().Trim();
+
+                if (newServerName == "")
+                {
+                    ShowConnectDialog(newServerName, newPort, "Enter a server name or address.");
+
+                    return;
+                }
+
+                if (!int.TryParse(newPort, out int portNumber) || (portNumber < 1) || (portNumber > 65535))
+                {
+                    ShowConnectDialog(newServerName, newPort, "The port must be a number from 1 to 65535.");
+
+                    return;
+                }
+
+                Connect(newServerName, portNumber);
+            };
+
+            dialog = new InputDialog(stack, new DialogInput { Text = "Connect", Action = connect, IsPrimary = true });
+
+            // Enter in either box (which has the focus, so the dialog leaves Enter to it)
+            serverBox.EnterAction = connect;
+            portBox.EnterAction = connect;
+
+            ShowPopup(dialog, closeOnOutsideClick: false, dimBehind: true);
+
+            serverBox.Focus();
         }
 
         public override void Update(float secondsElapsed)
