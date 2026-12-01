@@ -8,7 +8,7 @@ I run it as both a VST3 plugin in a DAW on my PC, and (mostly) headless on my Ra
 
 This is what the VST and Windows/Linux remote interface looks like:
 
-<img width="1211" height="659" alt="Stompbox" src="https://github.com/user-attachments/assets/cf774c60-866b-4357-ab9b-5c4a94be18c1" />
+<img width="1213" height="659" alt="Stompbox" src="https://github.com/user-attachments/assets/210ccb9f-a21a-47b5-8717-7de77fa31be1" />
 
 This is what it looks like running as an Android remote:
 
