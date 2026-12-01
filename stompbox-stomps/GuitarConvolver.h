@@ -40,11 +40,15 @@ class IRLoader : public FileLoader<Convolution>
 private:
 	float epsilon = 0.0005; // -66dB RMS
 	int maxIRSamples = 2048; // FIXME: should be based on sample rate
-	int sampleRate = 48000;
+	int sampleRate = 0;	// Unknown until init: a preset sets the IR before that
 
 protected:
-	Convolution* LoadFromFile(const std::filesystem::path& loadPath)
+	Convolution* LoadFromFile(const std::filesystem::path& loadPath) override
 	{
+		// Not before the sample rate is known: init loads it again
+		if (sampleRate == 0)
+			return nullptr;
+
 		std::cout << "Loading IR from: " << loadPath << std::endl;
 			
 		WaveReader* waveReader = new WaveReader(loadPath.string(), (int)sampleRate, WaveChannels::First);
@@ -132,9 +136,15 @@ public:
 		maxIRSamples = maxSamples;
 	}
 
-	void SetSampleRate(int newSampleRate)
+	// True if the rate changed
+	bool SetSampleRate(int newSampleRate)
 	{
+		if (newSampleRate == sampleRate)
+			return false;
+
 		sampleRate = newSampleRate;
+
+		return true;
 	}
 };
 

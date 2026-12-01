@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <atomic>
 #include <filesystem>
 #include <sys/stat.h>
 
@@ -108,16 +109,26 @@ public:
 	}
 };
 
+// Loads a FileType's files on the thread setting the parameter (LoadIndex), for the audio thread to take
+// (GetCurrentData). The handoff is two atomic slots: a loaded file waits in "pending" until the audio thread swaps it
+// in; the file it replaces goes to "retired". Only the loading thread frees anything (a load the audio thread never
+// took, retired files); the audio thread only swaps pointers.
 template<typename T>
 class FileLoader
 {
 private:
+	// A loaded file (or none) on its way to the audio thread, or on its way back to be freed
+	struct Slot
+	{
+		T* Data;
+		Slot* Next;
+	};
+
 	const FileType& fileType;
 	std::filesystem::path loadedPath;	// Empty for none: by path, so a rescan that only moves indices reloads nothing
-	T* loadedData;
-	T* stagedData;
-	T* toDeleteData;
-	bool haveStagedData;
+	T* currentData = nullptr;	// The audio thread's
+	std::atomic<Slot*> pending = nullptr;
+	std::atomic<Slot*> retired = nullptr;	// A list: the audio thread can retire more than one before they're freed
 
 protected:
 	virtual T* LoadFromFile(const std::filesystem::path& loadPath)
@@ -129,25 +140,17 @@ protected:
 
 public:
 	FileLoader(const FileType& fileType) :
-		fileType(fileType),
-		loadedData(nullptr),
-		stagedData(nullptr),
-		toDeleteData(nullptr),
-		haveStagedData(false)
+		fileType(fileType)
 	{
-
 	}
 
-	~FileLoader()
+	virtual ~FileLoader()
 	{
-		if (loadedData != nullptr)
-			delete loadedData;
+		FreeRetired();
 
-		if (stagedData != nullptr)
-			delete stagedData;
+		FreeSlot(pending.exchange(nullptr));
 
-		if (toDeleteData != nullptr)
-			delete toDeleteData;
+		delete currentData;
 	}
 
 	const FileType& GetFileType()
@@ -173,42 +176,62 @@ public:
 			LoadPath(loadedPath);
 	}
 
+	// The audio thread's: the current file, taking a newly loaded one first
+	T* GetCurrentData()
+	{
+		Slot* slot = pending.exchange(nullptr);
+
+		if (slot != nullptr)
+		{
+			// The slot goes back holding the file it replaces
+			T* replaced = currentData;
+
+			currentData = slot->Data;
+			slot->Data = replaced;
+
+			slot->Next = retired.load();
+
+			while (!retired.compare_exchange_weak(slot->Next, slot))
+			{
+			}
+		}
+
+		return currentData;
+	}
+
 private:
 	void LoadPath(const std::filesystem::path& path)
 	{
+		FreeRetired();
+
 		loadedPath = path;
 
-		if (path.empty())
-		{
-			stagedData = nullptr;
-		}
-		else
-		{
-			if (toDeleteData != nullptr)
-			{
-				delete toDeleteData;
-				toDeleteData = nullptr;
-			}
+		T* data = path.empty() ? nullptr : LoadFromFile(path);
 
-			stagedData = LoadFromFile(path);
-		}
-
-		haveStagedData = true;
+		// A load the audio thread didn't take yet is replaced, and freed
+		FreeSlot(pending.exchange(new Slot { data, nullptr }));
 	}
 
-public:
-
-	T* GetCurrentData()
+	void FreeRetired()
 	{
-		if (haveStagedData)
+		Slot* slot = retired.exchange(nullptr);
+
+		while (slot != nullptr)
 		{
-			toDeleteData = loadedData;
-			loadedData = stagedData;
-			stagedData = nullptr;
+			Slot* next = slot->Next;
 
-			haveStagedData = false;
+			FreeSlot(slot);
+
+			slot = next;
 		}
+	}
 
-		return loadedData;
+	static void FreeSlot(Slot* slot)
+	{
+		if (slot == nullptr)
+			return;
+
+		delete slot->Data;
+		delete slot;
 	}
 };

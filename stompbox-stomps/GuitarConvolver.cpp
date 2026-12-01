@@ -30,7 +30,9 @@ void GuitarConvolver::init(int samplingFreq)
 {
     StompBox::init(samplingFreq);
 
-    irLoader.SetSampleRate(samplingFreq);
+    // The IR is resampled to the rate as it loads
+    if (irLoader.SetSampleRate(samplingFreq))
+        irLoader.Reload();
 }
 
 void GuitarConvolver::SetParameterValue(StompBoxParameter &parameter, float value)
