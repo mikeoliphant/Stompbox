@@ -155,7 +155,7 @@ namespace Stompbox
 
             Arrange(null);
 
-            Layout.Current.ShowPopup(this, closeOnOutsideClick: true);
+            Layout.Current.ShowPopup(this, closeOnOutsideClick: true, dimBehind: true);
         }
 
         /// <summary>
@@ -171,7 +171,7 @@ namespace Stompbox
 
             Arrange(plugin.Category ?? "");
 
-            Layout.Current.ShowPopup(this, closeOnOutsideClick: true);
+            Layout.Current.ShowPopup(this, closeOnOutsideClick: true, dimBehind: true);
         }
 
         /// <summary>Called by the layout once the popup is shown.</summary>

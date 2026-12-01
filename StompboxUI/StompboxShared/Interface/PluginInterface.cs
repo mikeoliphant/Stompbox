@@ -976,7 +976,7 @@ namespace Stompbox
                     Text = "Enabled",
                     AfterCloseAction = delegate
                     {
-                        Layout.Current.ShowPopup(new MidiCCMapPopup(Plugin.ID, "Enabled"), menuButton.ContentBounds.Center);
+                        Layout.Current.ShowPopup(new MidiCCMapPopup(Plugin.ID, "Enabled"), menuButton.ContentBounds.Center, dimBehind: true);
                     }
                 });
 
@@ -1024,7 +1024,7 @@ namespace Stompbox
                         Text = parameter.Name,
                         AfterCloseAction = delegate
                         {
-                            Layout.Current.ShowPopup(new MidiCCMapPopup(Plugin.ID, parameter.Name), menuButton.ContentBounds.Center);
+                            Layout.Current.ShowPopup(new MidiCCMapPopup(Plugin.ID, parameter.Name), menuButton.ContentBounds.Center, dimBehind: true);
                         }
                     });
                 }
