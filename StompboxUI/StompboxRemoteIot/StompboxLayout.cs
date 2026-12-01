@@ -7,7 +7,6 @@ namespace Stompbox
     public class StompboxLayout : SkiaLayout
     {
         public static StompboxLayout Instance { get; private set; }
-        public static float BaseScale { get; set; } = 1.0f;
 
         bool clientConnected = true;
 
@@ -15,15 +14,15 @@ namespace Stompbox
         {
             Instance = this;
 
+            // The combined sheets (UILayout's and Stompbox's images), built into this app; loaded before the interface
+            // is made, as its elements take the theme's images
+            ImageAssembly = typeof(StompboxLayout).Assembly;
+
+            StompboxTheme.Apply(Theme);
+
+            LoadImages();
+
             InterfaceBase.SetInterfaceType(InterfaceBase.InterfaceType);
-        }
-
-        public void SetReferenceHeight(float height)
-        {
-        }
-
-        public void SetReferenceWidth(float width)
-        {
         }
 
         public void Connect()
@@ -54,6 +53,8 @@ namespace Stompbox
         public override void Update(float secondsElapsed)
         {
             base.Update(secondsElapsed);
+
+            (RootUIElement as InterfaceBase)?.UpdateInterface();
 
             if (StompboxClient.Instance.InClientMode)
             {

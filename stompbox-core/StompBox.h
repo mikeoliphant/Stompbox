@@ -26,6 +26,21 @@ enum
 
 class StompBox;
 
+// A plugin's category (StompBox::Category): what the UI groups plugins by, and the alternatives it offers when swapping
+// one. A plain string, so a client that doesn't know a category still shows it; these are the ones in use.
+namespace PluginCategory
+{
+	constexpr const char* Drive = "Drive";
+	constexpr const char* Amp = "Amp";
+	constexpr const char* Cab = "Cab";
+	constexpr const char* Dynamics = "Dynamics";
+	constexpr const char* Gate = "Gate";
+	constexpr const char* EQ = "EQ";
+	constexpr const char* Modulation = "Modulation";
+	constexpr const char* Delay = "Delay";
+	constexpr const char* Reverb = "Reverb";
+}
+
 struct StompBoxParameter
 {
 	std::string Name = "Unnamed";
@@ -44,12 +59,14 @@ struct StompBoxParameter
 	int BPMSyncDenominator = 0;
 	bool IsAdvanced = false;
 	bool IsOutput = false;
-	std::string FilePath;
+	std::string FilePath;	// File parameters: the folder, under the data path
 	const std::vector<std::string>* EnumValues = nullptr;
+	const std::vector<std::string>* FileExtensions = nullptr;	// File parameters: ".nam" and the like
 	bool IsDirty = false;
 	bool SuppressSave = false;
 	float GetValue() const;
 	void SetValue(float value);
+	float GetMaxValue() const;	// A file parameter's from its list, which a rescan can change
 };
 
 
@@ -68,6 +85,7 @@ public:
 	std::string Name;
 	std::string ID;
 	std::string Description;
+	std::string Category;	// A PluginCategory; empty for none
 	std::string BackgroundColor = "#eeeeee";
 	std::string ForegroundColor = "#000000";
 	bool IsUserSelectable = true;

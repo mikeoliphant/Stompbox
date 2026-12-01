@@ -1,7 +1,6 @@
 #include "NAM.h"
 
-NAM::NAM(const std::string folderName, const std::vector<std::string> fileExtensions, const std::filesystem::path& basePath) :
-    fileType(folderName, fileExtensions, basePath),
+NAM::NAM(const FileType& fileType) :
     namLoader(fileType)
 {
     Name = "NAM";
@@ -10,13 +9,8 @@ NAM::NAM(const std::string folderName, const std::vector<std::string> fileExtens
     auto& modelParam = AddParameter();
     modelParam.Name = "Model";
     modelParam.SourceVariable = &modelIndex;
-    modelParam.ParameterType = PARAMETER_TYPE_FILE;
-    modelParam.FilePath = "NAM";
-    modelParam.EnumValues = &fileType.GetFileNames();
-    modelParam.DefaultValue = -1;
     modelParam.Description = "Selected NAM model";
-    modelParam.MinValue = -1;
-    modelParam.MaxValue = (float)(fileType.GetFileNames().size()) - 1;
+    fileType.BindParameter(modelParam);
 
     auto& qualityParam = AddParameter();
     qualityParam.Name = "Quality";

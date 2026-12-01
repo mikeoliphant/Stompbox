@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- A ring on the edge of a plugin's box (PluginBackground's rounded fill: radius 5, from 1 to 20), shown over the box
+       to highlight it. A nine-patch like PluginBackground: 11-pixel corners around the 2-pixel middle. White, tinted. -->
+  <rect x="1" y="1" width="19" height="19" rx="5" ry="5" fill="none" stroke="#ffffff" stroke-width="2"/>
+</svg>

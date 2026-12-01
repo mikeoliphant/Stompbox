@@ -18,7 +18,7 @@ target_link_libraries(stompbox-stomps PRIVATE NeuralAudio)
 set_property(TARGET stompbox-stomps PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SOURCES})
-source_group(NeuralAudio ${CMAKE_CURRENT_SOURCE_DIR} FILES ${NA_SOURCES})
+source_group(NeuralAudio FILES ${NA_SOURCES})
 
 add_definitions(-DWDL_FFT_REALSIZE=4)
 add_definitions(-DWDL_CONVO_THREAD)

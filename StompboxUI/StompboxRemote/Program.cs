@@ -7,27 +7,26 @@ RemoteClient client = new();
 
 InterfaceBase.InterfaceType = EStompboxInterfaceType.DAW;
 
-StompboxLayout game = new StompboxLayout();
+StompboxLayout layout = new StompboxLayout();
 
-int width = 1000;
-int height = 540;
+// The window's size in units (the display's scale is added)
+int width = 1360;
+int height = 740;
 
 if (InterfaceBase.InterfaceType == EStompboxInterfaceType.Mobile)
 {
-    width = 540;
-    height = 960;
+    width = 480;
+    height = 854;
 }
 else if (InterfaceBase.InterfaceType == EStompboxInterfaceType.Pedalboard)
 {
-    width = 960;
-    height = 540;
+    width = 320;
+    height = 240;
 }
 
-using (MonoGameHost GameHost = new MonoGameHost(width, height, fullscreen: false))
+using (LayoutWindow window = new LayoutWindow("stompbox", width, height, layout))
 {
-    GameHost.IsMouseVisible = true;
-    GameHost.StartGame(game);
-
-    client.Disconnect();
+    window.Run();
 }
 
+client.Disconnect();

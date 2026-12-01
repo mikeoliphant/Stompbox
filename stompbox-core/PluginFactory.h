@@ -5,7 +5,10 @@
 #include "StompBox.h"
 
 #include <filesystem>
+#include <memory>
 #include <unordered_map>
+
+#include "FileType.h"
 
 class PluginFactory;
 
@@ -18,6 +21,7 @@ protected:
 	std::unordered_map<std::string, StompBox*> loadedPlugins;
 	std::vector<std::string> allPluginList;
 	std::filesystem::path dataBasePath;
+	std::unordered_map<std::string, std::unique_ptr<FileType>> fileTypes;
 
 public:
 	PluginFactory();
@@ -47,5 +51,11 @@ public:
 	}
 	void ReleasePlugin(std::string id);
 	StompBox* FindPlugin(std::string id);
+
+	// The folder's FileType, made (and scanned) on first use
+	FileType& GetFileType(const std::string& folderName, const std::vector<std::string>& fileExtensions);
+
+	// Scans the folder again; file parameters of the folder keep their file. False if no plugin uses the folder.
+	bool RescanFiles(const std::string& folderName);
 };
 

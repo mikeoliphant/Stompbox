@@ -11,18 +11,18 @@ namespace Stompbox
     public class MidiCCMapEntry
     {
         public int CCNumber { get; set; }
-        public string PluginName { get; set; }
-        public string PluginParameter { get; set; }
+        public string PluginName { get; set; } = "";
+        public string PluginParameter { get; set; } = "";
     }
 
     public class StompboxClient
     {
-        public static StompboxClient Instance { get; private set; }
+        public static StompboxClient? Instance { get; private set; }
 
-        public static Action<string> DebugAction { get; set; }
+        public static Action<string>? DebugAction { get; set; }
 
         public PluginFactory PluginFactory { get; set; }
-        public Action<int, int, int> MidiCallback { get; set; }
+        public Action<int, int, int>? MidiCallback { get; set; }
 
         public virtual bool Connected { get { return false; } }
         public float BPM { get; set; }
@@ -49,7 +49,19 @@ namespace Stompbox
 
         public virtual bool NeedUIReload { get; set; }
 
-        bool needUIReload = false;
+        /// <summary>
+        /// The plugins a user can add (the definitions, not plugins in a chain), read once when the engine's plugins
+        /// are known (<see cref="UpdatePluginDefinitions"/>), not each time a list of them is shown.
+        /// </summary>
+        public IReadOnlyList<IAudioPlugin> UserPluginDefinitions
+        {
+            get { return userPluginDefinitions; }
+        }
+
+        /// <summary>Goes up each time <see cref="UserPluginDefinitions"/> is read again (a remote's new config).</summary>
+        public int PluginDefinitionsVersion { get; private set; }
+
+        List<IAudioPlugin> userPluginDefinitions = new List<IAudioPlugin>();
 
         public StompboxClient()
         {
@@ -100,36 +112,44 @@ namespace Stompbox
             throw new NotImplementedException();
         }
 
-        public virtual IEnumerable<String> GetAllPluginNames()
+        public virtual IEnumerable<String>? GetAllPluginNames()
         {
             return null;
         }
 
-        public IEnumerable<IAudioPlugin> GetAllPluginDefinitions()
+        /// <summary>
+        /// Reads the user-selectable plugin definitions into <see cref="UserPluginDefinitions"/>: once the engine's
+        /// plugins are known (the local engine's when it's made, a remote's when its config has arrived).
+        /// </summary>
+        protected void UpdatePluginDefinitions()
         {
-            foreach (string name in GetAllPluginNames())
+            List<IAudioPlugin> definitions = new List<IAudioPlugin>();
+
+            IEnumerable<string>? names = GetAllPluginNames();
+
+            if (names != null)
             {
-                yield return GetPluginDefinition(name);
+                foreach (string name in names)
+                {
+                    IAudioPlugin? plugin = GetPluginDefinition(name);
+
+                    if ((plugin != null) && plugin.IsUserSelectable)
+                        definitions.Add(plugin);
+                }
             }
+
+            // A new list, so a reader on another thread sees the old one or the new one, whole
+            userPluginDefinitions = definitions;
+
+            PluginDefinitionsVersion++;
         }
 
-        public IEnumerable<IAudioPlugin> GetAllUserPluginDefinitions()
-        {
-            foreach (string name in GetAllPluginNames())
-            {
-                IAudioPlugin plugin = GetPluginDefinition(name);
-
-                if (plugin.IsUserSelectable)
-                    yield return plugin;
-            }
-        }
-
-        public virtual IAudioPlugin GetPluginDefinition(string pluginName)
+        public virtual IAudioPlugin? GetPluginDefinition(string pluginName)
         {
             return null;
         }
 
-        public virtual IAudioPlugin CreatePlugin(string pluginName, string pluginID)
+        public virtual IAudioPlugin? CreatePlugin(string pluginName, string pluginID)
         {
             return null;
         }
@@ -146,6 +166,26 @@ namespace Stompbox
 
         public virtual void SendCommand(string command)
         {
+        }
+
+        /// <summary>
+        /// Has the engine scan a file folder again (after a file was added to it), then updates the file lists of the
+        /// folder's parameters here and the UI.
+        /// </summary>
+        public void RescanFiles(string folder)
+        {
+            SendCommand("RescanFiles \"" + folder + "\"");
+
+            foreach (IAudioPlugin plugin in PluginFactory.Plugins)
+            {
+                foreach (PluginParameter parameter in plugin.Parameters)
+                {
+                    if (parameter.FilePath == folder)
+                        parameter.UpdateEnumValues();
+                }
+            }
+
+            UpdateUI();
         }
 
         public void Debug(string debugStr)
@@ -171,11 +211,12 @@ namespace Stompbox
             }
         }
 
-        public void SetSelectedPreset(string presetName)
+        public void SetSelectedPreset(string? presetName)
         {
             Debug("Set selected preset: " + presetName);
 
-            CurrentPresetIndex = PresetNames.IndexOf(presetName);
+            // No preset (the engine has none selected): none selected here either
+            CurrentPresetIndex = (presetName != null) ? PresetNames.IndexOf(presetName) : -1;
         }
 
         public virtual void UpdateUI()
@@ -185,14 +226,9 @@ namespace Stompbox
             NeedUIReload = true;
         }
 
-        protected virtual IAudioPlugin CreateSlotPlugin(string slotName, string defaultPlugin)
+        protected virtual IAudioPlugin? CreateSlotPlugin(string slotName, string defaultPlugin)
         {
-            string pluginID = GetSlotPlugin(slotName);
-
-            if (pluginID == null)
-            {
-                pluginID = defaultPlugin;
-            }
+            string pluginID = GetSlotPlugin(slotName) ?? defaultPlugin;
 
             SetSlotPlugin(slotName, pluginID);
 
@@ -211,7 +247,7 @@ namespace Stompbox
 
         }
 
-        public virtual string GetSlotPlugin(string slotName)
+        public virtual string? GetSlotPlugin(string slotName)
         {
             return null;
         }
@@ -225,7 +261,7 @@ namespace Stompbox
                 cmd += " " + plugin.ID;
             }
 
-            StompboxClient.Instance.SendCommand(cmd);
+            SendCommand(cmd);
         }
 
         public virtual void Init(float sampleRate)

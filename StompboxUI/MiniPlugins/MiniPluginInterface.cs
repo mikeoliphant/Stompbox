@@ -14,7 +14,7 @@ namespace MiniPlugins
 
         public MiniPluginInterface()
         {
-            BackgroundColor = new UIColor(80, 80, 80);
+            BackgroundColor = Layout.Current.Theme.Background;
 
             pluginStack = new HorizontalStack()
             {

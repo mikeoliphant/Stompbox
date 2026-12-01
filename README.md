@@ -46,11 +46,15 @@ This is the hardware I'm using:
 * Tuner
 * Audio file player
 
-# Running as a Windows VST
+# Installing
 
-To run it as a VST3, you can simply download it from [the releases section of this repo](https://github.com/mikeoliphant/Stompbox/releases/latest).
+Download from [the releases section of this repo](https://github.com/mikeoliphant/Stompbox/releases/latest):
 
-Simply extract the .zip file and copy the resulting folder to "C:\Program Files\Common Files\VST3".
+- **Windows:** the installer (`Stompbox-<version>-setup.exe`) installs the standalone application, the remote and, optionally, the plugin (CLAP and VST3). Or use the zip.
+- **Linux:** the tarball (`Stompbox-<version>-linux-x64.tar.gz`) has the standalone application, the remote, the plugin and stompbox-jack.
+- **Raspberry Pi:** `stompbox-jack-<version>-rpi4.tar.gz` or `-rpi5` has stompbox-jack.
+
+The packages' README.txt says where everything goes. The plugin needs the [.NET 10 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (the Desktop Runtime on Windows).
 
 ## VST user data location
 
@@ -78,7 +82,15 @@ If you want to use Jack audio, you need to have Jack for windows installed befor
 
 https://jackaudio.org/downloads/
 
-Once that is built, you can build the rest from the Visual Studio solution in StompboxUI
+Then build AudioPlugSharp's plugin adapters, which the plugin build uses to make its CLAP and VST3 folders:
+
+```bash
+cd Dependencies/AudioPlugSharp/AudioPlugSharpBridge
+cmake -S Native -B bin/native-build
+cmake --build bin/native-build --config Release --target stage_adapters
+```
+
+Once that is built, you can build the rest from the Visual Studio solution in StompboxUI. The plugin is built to **StompboxPlugin/bin/Release/net10.0/clap/StompboxPlugin** and **vst3/StompboxPlugin.vst3**, and **StompboxHost** runs it as a stand-alone application.
 
 ## Building on Liunux/MacOS
 
@@ -96,25 +108,15 @@ cmake .. -DCMAKE_BUILD_TYPE="Release"
 make
 ```
 
-## Building the remote app on Linux/MacOS
+## Building the remote app on Linux
 
-To build StompboxRemoteGL on Linux, do the following:
+From the StompboxUI subfolder:
 
-Go into the StompboxUI subfoder.
-
-Run StompboxImageProcessor:
 ```
-dotnet run --project StompboxImageProcessor
+dotnet build -c Release StompboxRemote/StompboxRemote.csproj
 ```
 
-Build StompboxRemoteGL:
-```
-dotnet build -c Release StompboxRemoteGL/StompboxRemoteGL.csproj
-```
-
-and your executable will be: ```StompboxRemoteGL/bin/Release/net10.0/StompboxRemoteGL```
-
-**Note:** For file browser input to work, you need to have [Zenity](https://help.gnome.org/users/zenity/stable/index.html.en) installed.
+and your executable will be: ```StompboxRemote/bin/Release/net10.0/StompboxRemote```
 
 # Running headless with stompbox-jack
 

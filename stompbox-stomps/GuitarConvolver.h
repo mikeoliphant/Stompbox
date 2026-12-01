@@ -40,14 +40,18 @@ class IRLoader : public FileLoader<Convolution>
 private:
 	float epsilon = 0.0005; // -66dB RMS
 	int maxIRSamples = 2048; // FIXME: should be based on sample rate
-	int sampleRate = 48000;
+	int sampleRate = 0;	// Unknown until init: a preset sets the IR before that
 
 protected:
-	Convolution* LoadFromFile(const std::filesystem::path& loadPath)
+	Convolution* LoadFromFile(const std::filesystem::path& loadPath) override
 	{
-		std::cout << "Loading IR from: " << loadPath << std::endl;
+		// Not before the sample rate is known: init loads it again
+		if (sampleRate == 0)
+			return nullptr;
+
+		std::cout << "Loading IR from: " << PathToUtf8(loadPath) << std::endl;
 			
-		WaveReader* waveReader = new WaveReader(loadPath.string(), (int)sampleRate);
+		WaveReader* waveReader = new WaveReader(loadPath, (int)sampleRate, WaveChannels::First);
 
 		float* waveData = waveReader->GetWaveData();
 
@@ -132,9 +136,15 @@ public:
 		maxIRSamples = maxSamples;
 	}
 
-	void SetSampleRate(int newSampleRate)
+	// True if the rate changed
+	bool SetSampleRate(int newSampleRate)
 	{
+		if (newSampleRate == sampleRate)
+			return false;
+
 		sampleRate = newSampleRate;
+
+		return true;
 	}
 };
 
@@ -145,11 +155,10 @@ private:
 	float impulseIndex = -1;
 	float wet = 1;
 	float dry = 0;
-	FileType fileType;
 	IRLoader irLoader;
 
 public:
-	GuitarConvolver(const std::string folderName, const std::vector<std::string> fileExtensions, const std::filesystem::path& basePath);
+	GuitarConvolver(const FileType& fileType);
 	virtual ~GuitarConvolver() {}
 	virtual void init(int samplingFreq) override;
 	void SetParameterValue(StompBoxParameter& parameter, float value) override;

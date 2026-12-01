@@ -1,7 +1,17 @@
 #pragma once
 
 #include <string>
+#include <vector>
+#include <algorithm>
+#include <atomic>
 #include <filesystem>
+#include <sys/stat.h>
+
+#include "StompBox.h"
+#include "PathUtf8.h"
+
+// The files of one folder under the data path, of the given extensions. One per folder, shared by every plugin using
+// it (PluginFactory::GetFileType); PluginFactory::RescanFiles updates it.
 
 class FileType
 {
@@ -30,13 +40,11 @@ public:
 		if (!std::filesystem::exists(folderPath))
 			std::filesystem::create_directory(folderPath);
 
-		struct stat fstat;
-
-		if (stat(folderPath.string().c_str(), &fstat) == 0)
+		if (std::filesystem::is_directory(folderPath))
 		{
 			for (const auto& entry : std::filesystem::directory_iterator(folderPath))
 			{
-				auto extension = entry.path().extension().string();
+				auto extension = PathToUtf8(entry.path().extension());
 
 				std::transform(extension.begin(), extension.end(), extension.begin(),
 					[](unsigned char c) { return std::tolower(c); });
@@ -59,13 +67,34 @@ public:
 		{
 			auto filename = entry.filename().replace_extension();
 
-			fileNames.push_back(filename.string());
+			fileNames.push_back(PathToUtf8(filename));
 		}
 	}
 
 	const std::string& GetFolderName() const
 	{
 		return folderName;
+	}
+
+	const std::filesystem::path& GetFolderPath() const
+	{
+		return folderPath;
+	}
+
+	const std::vector<std::string>& GetFileExtensions() const
+	{
+		return fileExtensions;
+	}
+
+	// Makes a parameter a file parameter of this folder (value -1 for none)
+	void BindParameter(StompBoxParameter& param) const
+	{
+		param.ParameterType = PARAMETER_TYPE_FILE;
+		param.FilePath = folderName;
+		param.EnumValues = &fileNames;
+		param.FileExtensions = &fileExtensions;
+		param.DefaultValue = -1;
+		param.MinValue = -1;
 	}
 
 	const std::vector<std::string>& GetFileNames() const
@@ -79,16 +108,26 @@ public:
 	}
 };
 
+// Loads a FileType's files on the thread setting the parameter (LoadIndex), for the audio thread to take
+// (GetCurrentData). The handoff is two atomic slots: a loaded file waits in "pending" until the audio thread swaps it
+// in; the file it replaces goes to "retired". Only the loading thread frees anything (a load the audio thread never
+// took, retired files); the audio thread only swaps pointers.
 template<typename T>
 class FileLoader
 {
 private:
+	// A loaded file (or none) on its way to the audio thread, or on its way back to be freed
+	struct Slot
+	{
+		T* Data;
+		Slot* Next;
+	};
+
 	const FileType& fileType;
-	int loadedIndex;
-	T* loadedData;
-	T* stagedData;
-	T* toDeleteData;
-	bool haveStagedData;
+	std::filesystem::path loadedPath;	// Empty for none: by path, so a rescan that only moves indices reloads nothing
+	T* currentData = nullptr;	// The audio thread's
+	std::atomic<Slot*> pending = nullptr;
+	std::atomic<Slot*> retired = nullptr;	// A list: the audio thread can retire more than one before they're freed
 
 protected:
 	virtual T* LoadFromFile(const std::filesystem::path& loadPath)
@@ -100,26 +139,17 @@ protected:
 
 public:
 	FileLoader(const FileType& fileType) :
-		fileType(fileType),
-		loadedIndex(-1),
-		loadedData(nullptr),
-		stagedData(nullptr),
-		toDeleteData(nullptr),
-		haveStagedData(false)
+		fileType(fileType)
 	{
-
 	}
 
-	~FileLoader()
+	virtual ~FileLoader()
 	{
-		if (loadedData != nullptr)
-			delete loadedData;
+		FreeRetired();
 
-		if (stagedData != nullptr)
-			delete stagedData;
+		FreeSlot(pending.exchange(nullptr));
 
-		if (toDeleteData != nullptr)
-			delete toDeleteData;
+		delete currentData;
 	}
 
 	const FileType& GetFileType()
@@ -129,40 +159,78 @@ public:
 
 	void LoadIndex(int index)
 	{
-		if (index != loadedIndex)
+		std::filesystem::path path;
+
+		if ((index >= 0) && ((size_t)index < fileType.GetFilePaths().size()))
+			path = fileType.GetFilePaths()[index];
+
+		if (path != loadedPath)
+			LoadPath(path);
+	}
+
+	// Loads the current file again (after a sample rate change)
+	void Reload()
+	{
+		if (!loadedPath.empty())
+			LoadPath(loadedPath);
+	}
+
+	// The audio thread's: the current file, taking a newly loaded one first
+	T* GetCurrentData()
+	{
+		Slot* slot = pending.exchange(nullptr);
+
+		if (slot != nullptr)
 		{
-			loadedIndex = index;
+			// The slot goes back holding the file it replaces
+			T* replaced = currentData;
 
-			if (index == -1)
+			currentData = slot->Data;
+			slot->Data = replaced;
+
+			slot->Next = retired.load();
+
+			while (!retired.compare_exchange_weak(slot->Next, slot))
 			{
-				stagedData = nullptr;
 			}
-			else
-			{
-				if (toDeleteData != nullptr)
-				{
-					delete toDeleteData;
-					toDeleteData = nullptr;
-				}
+		}
 
-				stagedData = LoadFromFile(fileType.GetFilePaths()[index]);
-			}
+		return currentData;
+	}
 
-			haveStagedData = true;
+private:
+	void LoadPath(const std::filesystem::path& path)
+	{
+		FreeRetired();
+
+		loadedPath = path;
+
+		T* data = path.empty() ? nullptr : LoadFromFile(path);
+
+		// A load the audio thread didn't take yet is replaced, and freed
+		FreeSlot(pending.exchange(new Slot { data, nullptr }));
+	}
+
+	void FreeRetired()
+	{
+		Slot* slot = retired.exchange(nullptr);
+
+		while (slot != nullptr)
+		{
+			Slot* next = slot->Next;
+
+			FreeSlot(slot);
+
+			slot = next;
 		}
 	}
 
-	T* GetCurrentData()
+	static void FreeSlot(Slot* slot)
 	{
-		if (haveStagedData)
-		{
-			toDeleteData = loadedData;
-			loadedData = stagedData;
-			stagedData = nullptr;
+		if (slot == nullptr)
+			return;
 
-			haveStagedData = false;
-		}
-
-		return loadedData;
+		delete slot->Data;
+		delete slot;
 	}
 };

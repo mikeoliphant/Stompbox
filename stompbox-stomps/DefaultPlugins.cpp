@@ -56,15 +56,17 @@ StompBox* CreateTonestackPlugin(PluginFactory& factory)
 
 StompBox* CreateGuitarConvolverPlugin(PluginFactory& factory)
 {
-	GuitarConvolver* convolver = new GuitarConvolver("Cabinets", { ".wav" }, factory.GetDataPath());
+	GuitarConvolver* convolver = new GuitarConvolver(factory.GetFileType("Cabinets", { ".wav" }));
+	convolver->Category = PluginCategory::Cab;
 
 	return convolver;
 }
 
 StompBox* CreateConvolutionReverbPlugin(PluginFactory& factory)
 {
-	GuitarConvolver* reverb = new GuitarConvolver("Reverb", { ".wav" }, factory.GetDataPath());
+	GuitarConvolver* reverb = new GuitarConvolver(factory.GetFileType("Reverb", { ".wav" }));
 	reverb->Description = "Convolution reverb (impulse response)";
+	reverb->Category = PluginCategory::Reverb;
 
 	reverb->GetParameter("Dry")->SetValue(1);
 	reverb->GetParameter("Wet")->SetValue(0.3f);
@@ -78,7 +80,8 @@ StompBox* CreateConvolutionReverbPlugin(PluginFactory& factory)
 
 StompBox* CreateNAMPlugin(PluginFactory& factory)
 {
-	NAM* nam = new NAM("NAM", { ".nam", ".json", ".aidax" }, factory.GetDataPath());
+	NAM* nam = new NAM(factory.GetFileType("NAM", { ".nam", ".json", ".aidax" }));
+	nam->Category = PluginCategory::Amp;
 
 	nam->InputGain = CreateInputGainPlugin(factory);
 	nam->InputGain->ID = "NAM";
@@ -90,7 +93,8 @@ StompBox* CreateNAMPlugin(PluginFactory& factory)
 
 StompBox* CreateNAMMultiBandPlugin(PluginFactory& factory)
 {
-	NAMMultiBand* nam = new NAMMultiBand("NAM", { ".nam", ".json", ".aidax" }, factory.GetDataPath());
+	NAMMultiBand* nam = new NAMMultiBand(factory.GetFileType("NAM", { ".nam", ".json", ".aidax" }));
+	nam->Category = PluginCategory::Amp;
 
 	return nam;
 }
@@ -100,6 +104,7 @@ StompBox* CreateLevelPlugin(PluginFactory& factory)
 	Gain* level = new Gain(0, -40, 40);
 
 	level->GetParameter("Gain")->Name = "Volume";
+	level->Category = PluginCategory::Dynamics;
 
 	return level;
 }
@@ -108,6 +113,7 @@ StompBox* CreateBoostPlugin(PluginFactory& factory)
 {
 	Gain* gain = new Gain(10, 0, 20);
 	gain->Description = "Clean boost effect";
+	gain->Category = PluginCategory::Drive;
 
 	gain->BackgroundColor = "#e31b00";
 	gain->ForegroundColor = "#ffffff";
@@ -118,6 +124,7 @@ StompBox* CreateBoostPlugin(PluginFactory& factory)
 StompBox* CreateScreamerPlugin(PluginFactory& factory)
 {
 	TS9* ts9 = new TS9();
+	ts9->Category = PluginCategory::Drive;
 
 	ts9->BackgroundColor = "#01b434";
 
@@ -127,6 +134,7 @@ StompBox* CreateScreamerPlugin(PluginFactory& factory)
 StompBox* CreateCompressorPlugin(PluginFactory& factory)
 {
 	Compressor* compressor = new Compressor();
+	compressor->Category = PluginCategory::Dynamics;
 
 	compressor->BackgroundColor = "#0043db";
 	compressor->ForegroundColor = "#ffffff";
@@ -137,6 +145,7 @@ StompBox* CreateCompressorPlugin(PluginFactory& factory)
 StompBox* CreateFuzzPlugin(PluginFactory& factory)
 {
 	Fuzz* fuzz = new Fuzz();
+	fuzz->Category = PluginCategory::Drive;
 
 	fuzz->BackgroundColor = "#fabd00";
 
@@ -146,6 +155,7 @@ StompBox* CreateFuzzPlugin(PluginFactory& factory)
 StompBox* CreateAutoWahPlugin(PluginFactory& factory)
 {
 	AutoWah* wah = new AutoWah();
+	wah->Category = PluginCategory::Modulation;
 
 	wah->BackgroundColor = "#e00095";
 	wah->ForegroundColor = "#ffffff";
@@ -156,6 +166,7 @@ StompBox* CreateAutoWahPlugin(PluginFactory& factory)
 StompBox* CreateWahPlugin(PluginFactory& factory)
 {
 	Wah* wah = new Wah();
+	wah->Category = PluginCategory::Modulation;
 
 	wah->BackgroundColor = "#111111";
 	wah->ForegroundColor = "#ffffff";
@@ -166,6 +177,7 @@ StompBox* CreateWahPlugin(PluginFactory& factory)
 StompBox* CreatePhaserPlugin(PluginFactory& factory)
 {
 	Phaser* phaser = new Phaser();
+	phaser->Category = PluginCategory::Modulation;
 
 	phaser->BackgroundColor = "#fa4b00";
 
@@ -175,6 +187,7 @@ StompBox* CreatePhaserPlugin(PluginFactory& factory)
 StompBox* CreateVibratoPlugin(PluginFactory& factory)
 {
 	Vibrato* vibrato = new Vibrato();
+	vibrato->Category = PluginCategory::Modulation;
 
 	vibrato->BackgroundColor = "#066800";
 
@@ -184,6 +197,7 @@ StompBox* CreateVibratoPlugin(PluginFactory& factory)
 StompBox* CreateFlangerPlugin(PluginFactory& factory)
 {
 	Flanger* flanger = new Flanger();
+	flanger->Category = PluginCategory::Modulation;
 
 	flanger->BackgroundColor = "#94008c";
 	flanger->ForegroundColor = "#ffffff";
@@ -194,6 +208,7 @@ StompBox* CreateFlangerPlugin(PluginFactory& factory)
 StompBox* CreateChorusPlugin(PluginFactory& factory)
 {
 	chorus::Chorus* chorus = new chorus::Chorus();
+	chorus->Category = PluginCategory::Modulation;
 
 	chorus->BackgroundColor = "#00c5c5";
 
@@ -203,6 +218,7 @@ StompBox* CreateChorusPlugin(PluginFactory& factory)
 StompBox* CreateTremoloPlugin(PluginFactory& factory)
 {
 	Tremolo* tremolo = new Tremolo();
+	tremolo->Category = PluginCategory::Modulation;
 
 	tremolo->BackgroundColor = "#008a60";
 	tremolo->ForegroundColor = "#ffffff";
@@ -213,6 +229,7 @@ StompBox* CreateTremoloPlugin(PluginFactory& factory)
 StompBox* CreateDelayPlugin(PluginFactory& factory)
 {
 	Delay* delay = new Delay();
+	delay->Category = PluginCategory::Delay;
 
 	delay->BackgroundColor = "#ecdac6";
 
@@ -222,6 +239,7 @@ StompBox* CreateDelayPlugin(PluginFactory& factory)
 StompBox* CreateReverbPlugin(PluginFactory& factory)
 {
 	FreeVerb* reverb = new FreeVerb();
+	reverb->Category = PluginCategory::Reverb;
 
 	reverb->BackgroundColor = "#006b99";
 	reverb->ForegroundColor = "#ffffff";
@@ -241,6 +259,7 @@ StompBox* CreateEQ7Plugin(PluginFactory& factory)
 
 	GraphicEqualizer* eq7 = new GraphicEqualizer(7, frequencies, 1);
 	eq7->Description = "7-band EQ for guitar frequencies";
+	eq7->Category = PluginCategory::EQ;
 
 	eq7->BackgroundColor = "#d6d3c1";
 
@@ -262,6 +281,7 @@ StompBox* CreateBassEQ7Plugin(PluginFactory& factory)
 
 	GraphicEqualizer* beq7 = new GraphicEqualizer(7, frequencies, 1);
 	beq7->Description = "7-band EQ for bass frequencies";
+	beq7->Category = PluginCategory::EQ;
 
 	beq7->BackgroundColor = "#a0a0a0";
 
@@ -271,6 +291,7 @@ StompBox* CreateBassEQ7Plugin(PluginFactory& factory)
 StompBox* CreateHighLowFilter(PluginFactory& factory)
 {
 	HighLowFilter* filter = new HighLowFilter();
+	filter->Category = PluginCategory::EQ;
 
 	return filter;
 }
@@ -278,6 +299,7 @@ StompBox* CreateHighLowFilter(PluginFactory& factory)
 StompBox* CreateNoiseGatePlugin(PluginFactory& factory)
 {
 	NoiseGate* gate = new NoiseGate();
+	gate->Category = PluginCategory::Gate;
 
 	gate->BackgroundColor = "#111111";
 	gate->ForegroundColor = "#ffffff";
@@ -288,6 +310,7 @@ StompBox* CreateNoiseGatePlugin(PluginFactory& factory)
 StompBox* CreateMultiGatePlugin(PluginFactory& factory)
 {
 	MultiGate* gate = new MultiGate();
+	gate->Category = PluginCategory::Gate;
 
 	gate->BackgroundColor = "#111111";
 	gate->ForegroundColor = "#ffffff";
@@ -307,7 +330,7 @@ StompBox* CreateTunerPlugin(PluginFactory& factory)
 
 StompBox* CreateAudioFilePlayerPlugin(PluginFactory& factory)
 {
-	AudioFilePlayer* player = new AudioFilePlayer("Music", { ".wav" }, factory.GetDataPath());
+	AudioFilePlayer* player = new AudioFilePlayer(factory.GetFileType("Music", { ".wav" }));
 
 	player->IsUserSelectable = false;
 

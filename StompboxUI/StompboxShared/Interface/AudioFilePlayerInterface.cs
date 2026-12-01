@@ -14,7 +14,7 @@ namespace Stompbox
 
         protected override void AddControls(Dock dock)
         {
-            VerticalStack vStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 5 };
+            VerticalStack vStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 2 };
             dock.Children.Add(vStack);
 
             vStack.Children.Add(new TextBlock(Plugin.Name) { HorizontalAlignment = EHorizontalAlignment.Center, TextColor = foregroundColor });
@@ -26,7 +26,7 @@ namespace Stompbox
 
             vStack.Children.Add(levelControl);
 
-            HorizontalStack controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = 5 };
+            HorizontalStack controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = 2 };
             vStack.Children.Add(controlStack);
 
             ImageToggleButton playButton = new ImageToggleButton("Stop", "Play")
@@ -42,13 +42,10 @@ namespace Stompbox
 
             playButton.SetPressed(Plugin.GetParameter("Playing").Value == 1);
 
-            playButton.ImageColor = foregroundColor;
-
             controlStack.Children.Add(playButton);
 
             controlStack.Children.Add(new ImageButton("Restart")
             {
-                ImageColor = foregroundColor,
                 PressAction = delegate
                 {
                     StompboxClient.Instance.SendCommand("SetParam " + Plugin.ID + " Position 0");

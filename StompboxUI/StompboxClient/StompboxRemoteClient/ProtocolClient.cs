@@ -13,6 +13,9 @@ namespace StompboxAPI
 
         Dictionary<string, IAudioPlugin> pluginDefs = new();
 
+        // Plugin configs arrived since the last program: the client reads its definitions again at the program's end
+        bool pluginConfigChanged = false;
+
         RemoteClient StompboxClient;
 
         public ProtocolClient(RemoteClient StompboxClient)
@@ -27,7 +30,7 @@ namespace StompboxAPI
             CultureInfo.DefaultThreadCurrentUICulture = culture;
         }
 
-        public IAudioPlugin GetPluginDefinition(string pluginName)
+        public IAudioPlugin? GetPluginDefinition(string pluginName)
         {
             if (pluginDefs.ContainsKey(pluginName))
                 return pluginDefs[pluginName];
@@ -51,6 +54,7 @@ namespace StompboxAPI
                     IAudioPlugin pluginDef = pluginDefs[plugin.Name];
 
                     plugin.Description = pluginDef.Description;
+                    plugin.Category = pluginDef.Category;
                     plugin.BackgroundColor = pluginDef.BackgroundColor;
                     plugin.ForegroundColor = pluginDef.ForegroundColor;
                     plugin.IsUserSelectable = pluginDef.IsUserSelectable;
@@ -158,9 +162,10 @@ namespace StompboxAPI
                                 {
                                     string pluginID = cmdWords[i + 2];
 
-                                    IAudioPlugin plugin = StompboxClient.PluginFactory.CreatePlugin(pluginID);
+                                    IAudioPlugin? plugin = StompboxClient.PluginFactory.CreatePlugin(pluginID);
 
-                                    plugins.Add(plugin);
+                                    if (plugin != null)
+                                        plugins.Add(plugin);
                                 }
 
                                 StompboxClient.SetChain(cmdWords[1], plugins);
@@ -178,7 +183,7 @@ namespace StompboxAPI
                         case "SetParam":
                             if (cmdWords.Length > 3)
                             {
-                                IAudioPlugin plugin = StompboxClient.PluginFactory.CreatePlugin(cmdWords[1]);
+                                IAudioPlugin? plugin = StompboxClient.PluginFactory.CreatePlugin(cmdWords[1]);
 
                                 if (plugin != null)
                                 {
@@ -209,7 +214,7 @@ namespace StompboxAPI
                                                 {
                                                     int pos = 0;
 
-                                                    foreach (string enumValue in parameter.EnumValues)
+                                                    foreach (string enumValue in parameter.EnumValues ?? [])
                                                     {
                                                         if (enumValue == cmdWords[3])
                                                         {
@@ -225,7 +230,7 @@ namespace StompboxAPI
                                                 {
                                                     int pos = 0;
 
-                                                    foreach (string enumValue in parameter.EnumValues)
+                                                    foreach (string enumValue in parameter.EnumValues ?? [])
                                                     {
                                                         if (enumValue == cmdWords[3])
                                                         {
@@ -323,11 +328,18 @@ namespace StompboxAPI
                                         case "Description":
                                             pluginDef.Description = propValue;
                                             break;
+
+                                        case "Category":
+                                            pluginDef.Category = propValue;
+                                            break;
                                     }
                                 }
 
-                                if (pluginDef.IsUserSelectable)
+                                // Once each (a reconnect sends the config again)
+                                if (pluginDef.IsUserSelectable && !PluginNames.Contains(pluginDef.Name))
                                     PluginNames.Add(pluginDef.Name);
+
+                                pluginConfigChanged = true;
 
                             }
 
@@ -489,6 +501,14 @@ namespace StompboxAPI
                             break;
 
                         case "EndProgram":
+                            // The config is asked for before the program, so it's all here by now
+                            if (pluginConfigChanged)
+                            {
+                                pluginConfigChanged = false;
+
+                                StompboxClient.PluginConfigReceived();
+                            }
+
                             StompboxClient.UpdateUI();
                             break;
 

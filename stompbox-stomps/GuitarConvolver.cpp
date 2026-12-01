@@ -1,7 +1,6 @@
 #include "GuitarConvolver.h"
 
-GuitarConvolver::GuitarConvolver(const std::string folderName, const std::vector<std::string> fileExtensions, const std::filesystem::path& basePath) :
-    fileType(folderName, fileExtensions, basePath),
+GuitarConvolver::GuitarConvolver(const FileType& fileType) :
     irLoader(fileType)
 
 {
@@ -11,13 +10,8 @@ GuitarConvolver::GuitarConvolver(const std::string folderName, const std::vector
     auto& impulseParam = AddParameter();
     impulseParam.Name = "Impulse";
     impulseParam.SourceVariable = &impulseIndex;
-    impulseParam.ParameterType = PARAMETER_TYPE_FILE;
-    impulseParam.FilePath = "Cabinets";
-    impulseParam.EnumValues = &fileType.GetFileNames();
-    impulseParam.DefaultValue = -1;
     impulseParam.Description = "Selected impulse response";
-    impulseParam.MinValue = -1;
-    impulseParam.MaxValue = (float)(fileType.GetFileNames().size()) - 1;
+    fileType.BindParameter(impulseParam);
 
     auto& dryParam = AddParameter();
     dryParam.Name = "Dry";
@@ -36,7 +30,9 @@ void GuitarConvolver::init(int samplingFreq)
 {
     StompBox::init(samplingFreq);
 
-    irLoader.SetSampleRate(samplingFreq);
+    // The IR is resampled to the rate as it loads
+    if (irLoader.SetSampleRate(samplingFreq))
+        irLoader.Reload();
 }
 
 void GuitarConvolver::SetParameterValue(StompBoxParameter &parameter, float value)

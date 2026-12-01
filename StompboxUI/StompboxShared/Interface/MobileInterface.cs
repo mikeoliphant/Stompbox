@@ -9,8 +9,6 @@ namespace Stompbox
 {
     public class MobileInterface : InterfaceBase
     {
-        public static DAWInterface Instance { get; private set; }
-
         PluginChainDisplay inputChainDisplay;
         PluginChainDisplay fxLoopDisplay;
         PluginChainDisplay outputChainDisplay;
@@ -22,18 +20,18 @@ namespace Stompbox
         HorizontalStack topUIStack;
         VerticalStack programStack;
         HorizontalStack ampStack;
-        EnumInterface currentProgramInterface;
+        DropDown<int> presetDropDown;
         TextToggleButton midiToggleButton;
         StringBuilderTextBlock dspLoadText;
 
         public MobileInterface()
         {
-            Padding = new LayoutPadding(5);
-            BackgroundColor = new UIColor(60, 60, 60);
+            Padding = new LayoutPadding(2);
+            BackgroundColor = Layout.Current.Theme.Background;
 
             VerticalStack vStack = new VerticalStack
             {
-                ChildSpacing = 5,
+                ChildSpacing = 2,
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
                 VerticalAlignment = EVerticalAlignment.Stretch
             };
@@ -42,7 +40,7 @@ namespace Stompbox
             topUIStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch };
             vStack.Children.Add(topUIStack);
 
-            programStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center };
+            programStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center, ChildSpacing = 4 };
 
             programStack.Children.Add(new ImageElement("StompboxLogo")
             {
@@ -50,38 +48,36 @@ namespace Stompbox
                 VerticalAlignment = EVerticalAlignment.Center,
             });
 
-            HorizontalStack programHStack = new HorizontalStack() { ChildSpacing = 10, HorizontalAlignment = EHorizontalAlignment.Stretch };
-            programStack.Children.Add(programHStack);
-
-            currentProgramInterface = new EnumInterface(new List<string>(), UIColor.Black)
+            presetDropDown = new DropDown<int>
             {
                 NoSelectionText = "-- No Preset --",
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
-                SelectionChangedAction = delegate (int index)
+                Margin = new LayoutPadding(4, 0)
+            };
+
+            presetDropDown.SelectAction = delegate
+            {
+                if (presetDropDown.SelectedIndex != -1)
                 {
-                    int currentPreset = currentProgramInterface.SelectedIndex;
+                    StompboxClient.Instance.SendCommand("LoadPreset " + presetDropDown.Text);
 
-                    if (currentPreset != -1)
-                    {
-                        StompboxClient.Instance.SendCommand("LoadPreset " + currentProgramInterface.EnumValues[currentPreset]);
-
-                        StompboxClient.Instance.UpdateProgram();
-                    }
+                    StompboxClient.Instance.UpdateProgram();
                 }
             };
-            programHStack.Children.Add(currentProgramInterface);
 
-            HorizontalStack programHStack2 = new HorizontalStack() { ChildSpacing = 10, HorizontalAlignment = EHorizontalAlignment.Center }; ;
+            programStack.Children.Add(presetDropDown);
+
+            HorizontalStack programHStack2 = new HorizontalStack() { ChildSpacing = 4, HorizontalAlignment = EHorizontalAlignment.Center };
             programStack.Children.Add(programHStack2);
 
             programHStack2.Children.Add(new TextButton("Save")
             {
                 ClickAction = delegate
                 {
-                    if (currentProgramInterface.SelectedIndex == -1)
+                    if (presetDropDown.SelectedIndex == -1)
                         DoSavePresetAs();
                     else
-                        StompboxClient.Instance.SendCommand("SavePreset " + currentProgramInterface.SelectedIndexValue);
+                        StompboxClient.Instance.SendCommand("SavePreset " + presetDropDown.Text);
                 }
             });
             programHStack2.Children.Add(new TextButton("Save As")
@@ -92,7 +88,7 @@ namespace Stompbox
             {
                 ClickAction = delegate
                 {
-                    if (currentProgramInterface.SelectedIndex != -1)
+                    if (presetDropDown.SelectedIndex != -1)
                     {
                         Layout.Current.ShowConfirmationPopup("Are you sure you want to\ndelete this preset?",
                             delegate
@@ -103,7 +99,7 @@ namespace Stompbox
                 }
             });
 
-            HorizontalStack programHStack3 = new HorizontalStack() { ChildSpacing = 10, HorizontalAlignment = EHorizontalAlignment.Center }; ;
+            HorizontalStack programHStack3 = new HorizontalStack() { ChildSpacing = 4, HorizontalAlignment = EHorizontalAlignment.Center };
             programStack.Children.Add(programHStack3);
 
             programHStack3.Children.Add(new TextButton("Save Settings")
@@ -123,7 +119,7 @@ namespace Stompbox
 
             programHStack3.Children.Add(midiToggleButton);
 
-            HorizontalStack buttonStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center };
+            HorizontalStack buttonStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = 4 };
             programStack.Children.Add(buttonStack);
 
             buttonStack.Children.Add(new TextButton("Tuner")
@@ -150,26 +146,26 @@ namespace Stompbox
                 }
             });
 
-            int plugHeight = 170;
+            int plugHeight = 76;
 
             ampStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, DesiredHeight = plugHeight };
             vStack.Children.Add(ampStack);
 
-            vStack.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: true)
+            vStack.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: true, PluginPicker)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 DesiredHeight = plugHeight,
                 PluginClickAction = PluginClicked
             });
 
-            vStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: true)
+            vStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: true, PluginPicker)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 DesiredHeight = plugHeight,
                 PluginClickAction = PluginClicked
             });
 
-            vStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: true)
+            vStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: true, PluginPicker)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 DesiredHeight = plugHeight,
@@ -183,27 +179,22 @@ namespace Stompbox
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 VerticalAlignment = EVerticalAlignment.Center,
-                DesiredHeight = 600
+                DesiredHeight = 267
             };
             selectedPluginDock.Children.Add(selectedPluginWrapper);
 
             if (StompboxClient.Instance.InClientMode)
             {
-                dspLoadText = new StringBuilderTextBlock("---") { HorizontalAlignment = EHorizontalAlignment.Left, VerticalAlignment = EVerticalAlignment.Bottom };
+                dspLoadText = new StringBuilderTextBlock("---")
+                {
+                    HorizontalAlignment = EHorizontalAlignment.Left,
+                    VerticalAlignment = EVerticalAlignment.Bottom,
+                    TextColor = Layout.Current.Theme.MutedText,
+                    TextFont = Layout.Current.Theme.SmallFont
+                };
 
                 Children.Add(dspLoadText);
             }
-
-            //Children.Add(new TextButton("PB")
-            //{
-            //    HorizontalAlignment = EHorizontalAlignment.Right,
-            //    VerticalAlignment = EVerticalAlignment.Bottom,
-            //    ClickAction = delegate
-            //    {
-            //        StompboxLayout.Instance.SetInterfaceType(EStompboxInterfaceType.Pedalboard);
-            //        StompboxClient.Instance.NeedUIReload = true;
-            //    }
-            //});
 
             Children.Add(new ExtraOptionsButton(EStompboxInterfaceType.Mobile)
             {
@@ -222,26 +213,15 @@ namespace Stompbox
             StompboxClient.Instance.SendCommand("MidiLock" + (midiToggleButton.IsPressed ? "On" : "Off"));
         }
 
-        protected override void DrawContents()
+        protected override void UpdateStatus()
         {
-            base.DrawContents();
-
-            (Layout.Current as StompboxLayout).SetReferenceWidth(1080.0f);
-
-            if (StompboxClient.Instance.NeedUIReload)
-            {
-                UpdateUI();
-
-                StompboxClient.Instance.NeedUIReload = false;
-            }
-
             if (StompboxClient.Instance.InClientMode)
             {
-                UpdateDSPLoad(StompboxClient.Instance.MaxDSPLoad, StompboxClient.Instance.MinDSPLoad);
+                UpdateDSPLoad(dspLoadText, StompboxClient.Instance.MaxDSPLoad, StompboxClient.Instance.MinDSPLoad);
             }
         }
 
-        public void UpdateUI()
+        protected override void UpdateUI()
         {
             ampStack.Children.Clear();
 
@@ -262,8 +242,7 @@ namespace Stompbox
             fxLoopDisplay.SetChain(StompboxClient.Instance.GetChain("FxLoop"));
             outputChainDisplay.SetChain(StompboxClient.Instance.GetChain("Output"));
 
-            currentProgramInterface.SetEnumValues(StompboxClient.Instance.PresetNames);
-            currentProgramInterface.SetSelectedIndex(StompboxClient.Instance.CurrentPresetIndex);
+            SetPresets(presetDropDown);
 
             if (currentSelectedPlugin != null)
             {
@@ -283,7 +262,7 @@ namespace Stompbox
             if (plugin == null)
                 return;
 
-            MiniPluginInterface miniPlug = new MiniPluginInterface(plugin);
+            MiniPluginInterface miniPlug = new MiniPluginInterface(plugin) { HighlightOnHover = true };
 
             miniPlug.ClickAction = delegate { SetSelectedPlugin(miniPlug, slotName); };
 
@@ -300,8 +279,9 @@ namespace Stompbox
             {
                 PluginInterface pluginInterface = new PluginInterface(plugin.Plugin, new UIColor(200, 200, 200), chainDisplay)
                 {
-                    MinWidth = 420,
-                    MiniPlugin = plugin
+                    MinWidth = 187,
+                    MiniPlugin = plugin,
+                    PluginPicker = PluginPicker
                 };
 
                 SetSelectedPlugin(pluginInterface);
@@ -320,8 +300,9 @@ namespace Stompbox
             {
                 PluginInterface pluginInterface = new PluginInterface(plugin.Plugin, slotName)
                 {
-                    MinWidth = 420,
-                    MiniPlugin = plugin
+                    MinWidth = 187,
+                    MiniPlugin = plugin,
+                    PluginPicker = PluginPicker
                 };
 
                 SetSelectedPlugin(pluginInterface);
@@ -345,28 +326,6 @@ namespace Stompbox
             selectedPluginWrapper.Child = pluginInterface;
 
             UpdateContentLayout();
-        }
-
-        public void UpdateDSPLoad(float maxDSPLoad, float minDSPLoad)
-        {
-            maxDSPLoad *= 100;
-            minDSPLoad *= 100;
-
-            dspLoadText.StringBuilder.Clear();
-
-            int maxInt = (int)maxDSPLoad;
-
-            dspLoadText.StringBuilder.AppendNumber(maxInt);
-            dspLoadText.StringBuilder.Append('.');
-            dspLoadText.StringBuilder.AppendNumber((int)Math.Round((maxDSPLoad - (float)maxInt) * 10));
-            dspLoadText.StringBuilder.Append("%/");
-
-            int minInt = (int)minDSPLoad;
-
-            dspLoadText.StringBuilder.AppendNumber(maxInt);
-            dspLoadText.StringBuilder.Append('.');
-            dspLoadText.StringBuilder.AppendNumber((int)Math.Round((minDSPLoad - (float)minInt) * 10));
-            dspLoadText.StringBuilder.Append('%');
         }
     }
 }

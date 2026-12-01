@@ -20,7 +20,7 @@ const char* GetStringVectorValue(void* strVec, size_t index)
 
 // Processor methods
 
-void* CreateProcessor(const wchar_t* dataPath)
+void* CreateProcessor(const PATH_STR dataPath)
 {
     PluginProcessor* processor = new PluginProcessor(dataPath);
 
@@ -202,6 +202,11 @@ const char* GetPluginDescription(void* plugin)
     return ((StompBox*)plugin)->Description.c_str();
 }
 
+const char* GetPluginCategory(void* plugin)
+{
+    return ((StompBox*)plugin)->Category.c_str();
+}
+
 const char* GetPluginBackgroundColor(void* plugin)
 {
     return ((StompBox*)plugin)->BackgroundColor.c_str();
@@ -290,7 +295,7 @@ float GetParameterMinValue(void* parameter)
 
 float GetParameterMaxValue(void* parameter)
 {
-	return ((StompBoxParameter*)(void*)parameter)->MaxValue;
+	return ((StompBoxParameter*)(void*)parameter)->GetMaxValue();
 }
 
 float GetParameterDefaultValue(void* parameter)
@@ -355,6 +360,11 @@ bool GetParameterIsOutput(void* parameter)
 const char* GetParameterFilePath(void* parameter)
 {
 	return ((StompBoxParameter*)(void*)parameter)->FilePath.c_str();
+}
+
+void* GetParameterFileExtensions(void* parameter)
+{
+	return (void*)(((StompBoxParameter*)(void*)parameter)->FileExtensions);
 }
 
 const char* GetParameterDisplayFormat(void* parameter)

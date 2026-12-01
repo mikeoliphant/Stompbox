@@ -4,6 +4,7 @@
 #include <string.h>
 #include <string>
 #include <fstream>
+#include <filesystem>
 #include <stdint.h>
 
 typedef struct WAVE_HEADER
@@ -23,10 +24,17 @@ typedef struct WAVE_HEADER
 	uint16_t        bitsPerSample;  // Number of bits per sample
 } WaveHeader;
 
+enum class WaveChannels
+{
+	All,		// Keep every channel (interleaved)
+	Average,	// Mix down to mono, averaging the channels
+	First		// Mono from the first channel
+};
+
 class WaveReader
 {
 public:
-	WaveReader(const std::string filename, uint32_t desiredSampleRate);
+	WaveReader(const std::filesystem::path& path, uint32_t desiredSampleRate, WaveChannels channelMode = WaveChannels::All);
 	~WaveReader();
 
 	float* GetWaveData()
@@ -51,7 +59,7 @@ public:
 	float GetRecordSeconds();
 	void ResetRecording();
 	void AddSamples(float* samples, size_t numSamples);
-	void WriteToFile(std::string filename);
+	void WriteToFile(const std::filesystem::path& path);
 
 private:
 	int sampleRate;

@@ -1,29 +1,24 @@
 ﻿using System;
-using System.Diagnostics;
-using System.Threading;
 using AudioPlugSharp;
+using AudioPlugSharpUILayout;
 using UILayout;
 
 namespace MiniPlugins
 {
-    public unsafe class MiniPlugin : AudioPlugSharp.AudioPluginBase
+    /// <summary>
+    /// A plugin running a fixed chain of stompbox's effects (set up by a subclass's Initialize), with an editor showing
+    /// them.
+    /// </summary>
+    public abstract unsafe class MiniPlugin : AudioPluginUILayout
     {
-        public int CurrentProgram { get; private set; }
-
         public StompboxAPI.APIClient StompboxClient { get; private set; }
-        public MonoGameHost GameHost { get; private set; } = null;
 
         FloatAudioIOPort monoInput;
         FloatAudioIOPort monoOutput;
-        IntPtr bitConvertBuffer = IntPtr.Zero;
-        uint bitConvertBufferSize = 0;
+        MiniPluginLayout layout;
 
         public MiniPlugin()
         {
-            HasUserInterface = true;
-
-            //Logger.ImmediateMode = true;
-
             //Logger.ImmediateMode = true;
             //Logger.WriteToStdErr = true;
         }
@@ -36,8 +31,6 @@ namespace MiniPlugins
 
             InputPorts = new AudioIOPort[] { monoInput = new FloatAudioIOPort("Mono Input", EAudioChannelConfiguration.Mono) };
             OutputPorts = new AudioIOPort[] { monoOutput = new FloatAudioIOPort("Mono Output", EAudioChannelConfiguration.Mono) };
-
-            //GCSettings.LatencyMode = GCLatencyMode.LowLatency;// GCLatencyMode.Batch; // SustainedLowLatency;
 
             StompboxAPI.APIClient.DebugAction = Debug;
 
@@ -60,18 +53,9 @@ namespace MiniPlugins
             GC.Collect();
         }
 
-        public void DisposeDevice()
-        {
-        }
-
         public void Debug(String debugStr)
         {
             Logger.Log(debugStr);
-        }
-
-
-        public void ReportDSPLoad(float maxDSPLoad, float minDSPLoad)
-        {
         }
 
         public virtual void UpdateUI()
@@ -79,70 +63,22 @@ namespace MiniPlugins
             StompboxClient.UpdateUI();
         }
 
-        IntPtr parentWindow;
-
-        public override void ShowEditor(IntPtr parentWindow)
+        protected override MonoGameLayout CreateEditorLayout()
         {
-            Logger.Log("Show Editor");
+            layout = new MiniPluginLayout();
 
-            this.parentWindow = parentWindow;
-
-            if (parentWindow == IntPtr.Zero)
-            {
-                RunGame();
-            }
-            else
-            {
-                new Thread(new ThreadStart(RunGame)).Start();
-            }
+            return layout;
         }
 
-        void RunGame()
+        protected override UIElement CreateEditorUI()
         {
-            Logger.Log("Start game");
-
-            try
-            {
-                int screenWidth = (int)EditorWidth;
-                int screenHeight = (int)EditorHeight;
-
-                MiniPluginLayout layout = new MiniPluginLayout();
-
-                layout.Scale = 0.35f;
-
-                using (GameHost = new MonoGameHost(parentWindow, screenWidth, screenHeight, fullscreen: false))
-                {
-                    GameHost.IsMouseVisible = true;
-
-                    GameHost.StartGame(layout);
-
-                    StompboxClient.NeedUIReload = true;
-                }
-
-                layout = null;
-            }
-            catch (Exception ex)
-            {
-                Logger.Log("Run game failed with: " + ex.ToString());
-            }
+            // MiniPluginLayout builds its interface when it gets its host (SetHost)
+            return layout.RootUIElement;
         }
 
-        public override void ResizeEditor(uint newWidth, uint newHeight)
+        protected override void EditorClosing()
         {
-            base.ResizeEditor(newWidth, newHeight);
-
-            if (GameHost != null)
-            {
-                GameHost.RequestResize((int)newWidth, (int)newHeight);
-            }
-        }
-
-
-        public override void HideEditor()
-        {
-            base.HideEditor();
-
-            GameHost.Exit();
+            layout = null;
         }
 
         public override void InitializeProcessing()
@@ -160,7 +96,7 @@ namespace MiniPlugins
 
             try
             {
-                data = System.Text.Encoding.ASCII.GetBytes(StompboxClient.GetProgramState());
+                data = System.Text.Encoding.UTF8.GetBytes(StompboxClient.GetProgramState());
             }
             catch (Exception ex)
             {
@@ -174,7 +110,7 @@ namespace MiniPlugins
 
         public override void RestoreState(byte[] stateData)
         {
-            String programString = System.Text.Encoding.ASCII.GetString(stateData);
+            String programString = System.Text.Encoding.UTF8.GetString(stateData);
 
             string[] commands = programString.Split(lineSeparator, 0);
 
@@ -188,8 +124,6 @@ namespace MiniPlugins
 
             UpdateUI();
         }
-
-        Stopwatch processWatch = new Stopwatch();
 
         void SendMidiCommand(int midiCommand, int midiData1, int midiData2)
         {

@@ -31,21 +31,7 @@ namespace Stompbox
             children.Add(stompStack);
         }
 
-        protected override void DrawContents()
-        {
-            base.DrawContents();
-
-            (Layout.Current as StompboxLayout).SetReferenceHeight(240.0f);
-
-            if (StompboxClient.Instance.NeedUIReload)
-            {
-                UpdateUI();
-
-                StompboxClient.Instance.NeedUIReload = false;
-            }
-        }
-
-        public void UpdateUI()
+        protected override void UpdateUI()
         {
             if (StompboxClient.Instance.CurrentPresetIndex == -1)
             {
@@ -85,12 +71,11 @@ namespace Stompbox
 
                         if (((parameter != null) && (parameter.ParameterType == EParameterType.Bool)) || (ccMap.PluginParameter == "Enabled"))
                         {
-                            NinePatchButton button = new NinePatchButton(Layout.Current.DefaultOutlineNinePatch) // Layout.Current.GetImage("StompOutline"))
+                            Button button = new Button()
                             {
-                                HorizontalAlignment = EHorizontalAlignment.Stretch
+                                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                                IsToggleButton = true
                             };
-
-                            button.IsToggleButton = true;
 
                             Dock dock = new Dock()
                             {
@@ -106,7 +91,9 @@ namespace Stompbox
                                 BackgroundColor = new UIColor(0, 0, 0, 200)
                             });
 
-                            button.SetElements(GetStack(plugin, ccMap.PluginParameter), dock);
+                            // On: the plugin's colors; off: dimmed. Outlined in the theme's border.
+                            button.PressedElement = new Frame(GetStack(plugin, ccMap.PluginParameter)) { DrawFill = false, HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+                            button.UnpressedElement = new Frame(dock) { DrawFill = false, HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
 
                             if (parameter == null)  // "Enabled"
                             {

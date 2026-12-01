@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- A plugin's box: a rounded fill (radius 5) with a soft shadow below and right of it. A nine-patch: 11-pixel
+       corners around the 2-pixel middle. Tinted with the plugin's color, which is the "clean" color: the fill is a
+       little off white (245, as the PNG it replaces), so the box shows it a little darker. The shadow is black (a tint
+       multiplies it, so it stays dark). -->
+  <defs>
+    <filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+      <feGaussianBlur stdDeviation="1"/>
+    </filter>
+  </defs>
+  <rect x="2.5" y="2.5" width="19" height="19" rx="5" ry="5" fill="#000000" fill-opacity="0.6" filter="url(#shadow)"/>
+  <rect x="1" y="1" width="19" height="19" rx="5" ry="5" fill="#f5f5f5"/>
+</svg>

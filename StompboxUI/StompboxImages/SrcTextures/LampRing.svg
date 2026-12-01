@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 64 64">
+  <!-- A power lamp's highlight ring on its edge (radius 28), shown on hover, as the dial's (DialRing): the line ends at
+       the lamp's edge (a hair past it), its inner side soft, a band at partial opacity. At the lamp's 28 units (of 64),
+       the line is about 1.6 units (3.66) and the band 1 unit (2.29). Shown white (against the lamp's dark rim, on any
+       plugin). Same size and position as PowerOn and PowerOff. -->
+  <circle cx="32" cy="32" r="23.2" fill="none" stroke="#ffffff" stroke-width="2.29" opacity="0.35"/>
+  <circle cx="32" cy="32" r="26.22" fill="none" stroke="#ffffff" stroke-width="3.66"/>
+</svg>

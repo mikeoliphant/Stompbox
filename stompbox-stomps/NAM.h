@@ -44,12 +44,11 @@ private:
 	double prevDCOutput = 0;
 	float qualityScale = 1.0f;
 	float currentQualityScale = 1.0f;
-	FileType fileType;
 	NAMLoader namLoader;
 
 public:
 
-	NAM(const std::string folderName, const std::vector<std::string> fileExtensions, const std::filesystem::path& basePath);
+	NAM(const FileType& fileType);
 	virtual ~NAM() {}
 	virtual void init(int samplingFreq) override;
 	void SetParameterValue(StompBoxParameter& parameter, float value) override;

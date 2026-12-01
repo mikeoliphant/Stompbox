@@ -9,10 +9,6 @@
     <Import_RootNamespace>Stompbox</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <MonoGameContentReference Include="$(MSBuildThisFileDirectory)Content\Content.mgcb" />
-    <None Include="$(MSBuildThisFileDirectory)Content\Content.mgcb" />
-  </ItemGroup>
-  <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Interface\AudioFilePlayerInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\AudioFileRecorderInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\DAWInterface.cs" />
@@ -20,6 +16,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Interface\MobileInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\PedalboardInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\PluginInterface.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\PluginPicker.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Interface\StompboxTheme.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Interface\TunerInterface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NoteUtil.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)SysExMapper.cs" />

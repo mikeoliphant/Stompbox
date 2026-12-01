@@ -19,7 +19,7 @@ STOMPBOX_EXTERN size_t GetStringVectorSize(void* strVec);
 
 STOMPBOX_EXTERN const char* GetStringVectorValue(void* strVec, size_t index);
 
-STOMPBOX_EXTERN void* CreateProcessor(const wchar_t* dataPath);
+STOMPBOX_EXTERN void* CreateProcessor(const PATH_STR dataPath);
 
 STOMPBOX_EXTERN void DeleteProcessor(void* processor);
 
@@ -77,6 +77,8 @@ STOMPBOX_EXTERN void SetPluginEnabled(void* plugin, bool enabled);
 
 STOMPBOX_EXTERN const char* GetPluginDescription(void* plugin);
 
+STOMPBOX_EXTERN const char* GetPluginCategory(void* plugin);
+
 STOMPBOX_EXTERN const char* GetPluginBackgroundColor(void* plugin);
 
 STOMPBOX_EXTERN const char* GetPluginForegroundColor(void* plugin);
@@ -122,6 +124,9 @@ STOMPBOX_EXTERN bool GetParameterIsAdvanced(void* parameter);
 STOMPBOX_EXTERN bool GetParameterIsOutput(void* parameter);
 
 STOMPBOX_EXTERN const char* GetParameterFilePath(void* parameter);
+
+// A string vector (as GetParameterEnumValues): the file parameter's extensions (".nam"); null for other parameters
+STOMPBOX_EXTERN void* GetParameterFileExtensions(void* parameter);
 
 STOMPBOX_EXTERN const char* GetParameterDisplayFormat(void* parameter);
 

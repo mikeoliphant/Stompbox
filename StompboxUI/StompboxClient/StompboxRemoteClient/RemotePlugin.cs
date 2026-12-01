@@ -16,7 +16,8 @@ namespace StompboxAPI
 
                 base.Value = value;
 
-                if (!RemoteClient.Instance.SuppressCommandUpdates)
+                // A definition's parameter (no plugin) has nothing to send to
+                if ((Plugin != null) && !RemoteClient.Instance.SuppressCommandUpdates)
                 {
                     if (CanSyncToHostBPM && (HostBPMSyncNumerator != 0) && (HostBPMSyncDenominator != 0))
                     {
@@ -25,7 +26,7 @@ namespace StompboxAPI
                     else
                     {
                         RemoteClient.Instance.SendCommand("SetParam " + Plugin.ID + " " + Name + " " +
-                            (((ParameterType == EParameterType.Enum) || (ParameterType == EParameterType.File)) ? ((EnumValues.Length > 0) ? EnumValues[(int)Value] : "") : Value.ToString()));
+                            (((ParameterType == EParameterType.Enum) || (ParameterType == EParameterType.File)) ? ((EnumValues is { Length: > 0 }) ? EnumValues[(int)Value] : "") : Value.ToString()));
                     }
                 }
             }

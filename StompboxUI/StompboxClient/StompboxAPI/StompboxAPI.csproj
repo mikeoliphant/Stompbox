@@ -9,14 +9,16 @@
 
 	<Import Project="..\StompboxAPIBase\StompboxAPIBase.projitems" Label="Shared" />
 
-	<ItemGroup Condition="'$(Configuration)'=='Debug'">
-	  <None Include="..\..\..\build\stompbox-capi\Debug\stompbox-capi.dll" Link="stompbox-capi.dll">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </None>
+	<!-- The engine, built with CMake in the repository's build folder: Visual Studio puts it in a folder per
+	     configuration, a single-configuration generator (Linux, -DCMAKE_BUILD_TYPE=Release) straight in stompbox-capi -->
+	<ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+		<None Include="..\..\..\build\stompbox-capi\$(Configuration)\stompbox-capi.dll" Link="stompbox-capi.dll">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
 	</ItemGroup>
 
-	<ItemGroup Condition="'$(Configuration)'=='Release'">
-		<None Include="..\..\..\build\stompbox-capi\Release\stompbox-capi.dll" Link="stompbox-capi.dll">
+	<ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+		<None Include="..\..\..\build\stompbox-capi\libstompbox-capi.so" Link="libstompbox-capi.so">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>

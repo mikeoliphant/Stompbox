@@ -1,235 +1,152 @@
+# Makes a release, by hand (Actions > Release > Run workflow): builds Stompbox's packages (package.yml: a zip for
+# Windows, a tarball for Linux, the Windows installer, and stompbox-jack for Raspberry Pi 4 and 5) and creates a draft
+# GitHub release on the tag v<version>, with the packages attached and no notes. Write the notes and publish it on
+# GitHub.
+#
+# The version is the plugin project's (<Version> in StompboxUI/StompboxPlugin/StompboxPlugin.csproj): set it and commit
+# it before running this. Every assembly in the release gets it, the applications' too. The tag input is optional; if
+# given, it must be v<version>. A version with a suffix (0.3.0-beta.1) makes a pre-release.
+#
+# The tag is made on the commit the workflow runs on, and pushed only once every platform is built, so a failed run
+# leaves nothing behind. A tag that already has a release (a draft or published) is refused: delete a draft on GitHub
+# to run again, so its notes aren't lost to a rerun. A tag without one (left by a deleted draft) is reused, and moved
+# to this commit if it's on another, so an unreleased version can be rebuilt from newer commits.
 name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag: leave empty for v<project version>, or give it to check (v0.3.0)"
+        required: false
+
+# One release at a time
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  REQUESTED_TAG: ${{ inputs.tag }}
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
-  create_release:
-    name: Create release
+  # The version, the tag and the release checked before anything is built
+  check:
+    name: Check the version and the tag
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
-      upload_url: ${{steps.create_release.outputs.upload_url}}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
+      new_tag: ${{ steps.check.outputs.new_tag }}
+
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Create release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
-        with:
-          draft: true
-          tag_name: ${{github.ref}}
-          release_name: Release ${{github.ref}}
-          
-  build-windows:
-    name: Build Windows
-    needs: create_release
-    runs-on: windows-latest
-    steps:
-    - uses: actions/checkout@v3.3.0
+    - name: Checkout
+      uses: actions/checkout@v7
       with:
-        submodules: recursive
+        fetch-depth: 0
 
-    - name: Configure stompbox
-      working-directory: ${{github.workspace}}/build
+    - name: Check the version and the tag
+      id: check
       run: |
-        cmake.exe -G "Visual Studio 18 2026" -A x64  ..
-        cmake --build . --config Release
+        version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' StompboxUI/StompboxPlugin/StompboxPlugin.csproj | head -n 1)
+        if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+          echo "The project's version '$version' isn't like 0.3.0 (or 0.3.0-beta.1)."; exit 1
+        fi
 
-    - name: Run Image Processor
-      working-directory: ${{github.workspace}}
-      run: |
-        dotnet build -c Release StompboxUI\StompboxImageProcessor
-        cd StompboxUI\StompboxImageProcessor\bin\Release\net8.0
-        .\StompboxImageProcessor.exe
-        
-    - name: Build Plugin
-      working-directory: ${{github.workspace}}
-      run: dotnet build -c Release StompboxUI\StompboxPlugin
+        tag="v$version"
+        if [ -n "$REQUESTED_TAG" ] && [ "$REQUESTED_TAG" != "$tag" ]; then
+          echo "The tag asked for is $REQUESTED_TAG, but the project's version makes it $tag."; exit 1
+        fi
 
-    - name: Add Plugin Archive
-      working-directory: ${{github.workspace}}
-      run: |
-        mkdir plugin-build
-        move StompboxUI\StompboxPlugin\bin\Release\net8.0-windows plugin-build\StompboxPlugin
-        cp StompboxUI\StompboxPlugin\README.txt plugin-build
-        Compress-Archive -Path plugin-build\* -Destination StompboxVST3Plugin.zip
-    
-    - name: Upload Plugin Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ./StompboxVST3Plugin.zip
-        asset_name: StompboxVST3Plugin.zip
-        asset_content_type: application/zip
+        # gh release view finds drafts too
+        if gh release view "$tag" --json isDraft > release.json 2> /dev/null; then
+          if [ "$(jq -r .isDraft release.json)" = "true" ]; then
+            echo "There's a draft release $tag. Delete it on GitHub, then run this again."
+          else
+            echo "$tag is already released: bump the project's version."
+          fi
+          exit 1
+        fi
 
-    - name: Build for Windows Remote
-      working-directory: ${{github.workspace}}
-      run: dotnet build -c Release StompboxUI\StompboxRemote
+        rm release.json
 
-    - name: Add Windows Remote Archive
-      run: Compress-Archive -Path ${{github.workspace}}\StompboxUI\StompboxRemote\bin\Release\net8.0-windows\* -Destination StompboxRemote.zip
-    
-    - name: Upload Windows Remote Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ./StompboxRemote.zip
-        asset_name: StompboxRemote.zip
-        asset_content_type: application/zip        
+        # With no release on it, an existing tag is one a deleted draft left behind: it's reused, moved here if need be
+        sha=$(git rev-parse HEAD)
+        if existing=$(git rev-parse -q --verify "refs/tags/$tag^{commit}"); then
+          if [ "$existing" != "$sha" ]; then
+            echo "$tag is on $existing, with no release: it will be moved to this commit ($sha)."
+            new_tag=true
+          else
+            echo "$tag is already on this commit: reusing it."
+            new_tag=false
+          fi
+        else
+          echo "$tag is new: it will be made on $sha."
+          new_tag=true
+        fi
 
-#    - name: Setup Java
-#      uses: actions/setup-java@v3
-#      with:
-#        distribution: 'microsoft'
-#        java-version: '17'
+        {
+          echo "version=$version"
+          echo "tag=$tag"
+          echo "sha=$sha"
+          echo "new_tag=$new_tag"
+        } >> "$GITHUB_OUTPUT"
 
-    - name: Build Android Remote
-      run: |
-        dotnet workload install android
-        echo -n ${{ secrets.KEYSTORE }} | base64 --ignore-garbage --decode > ${{github.workspace}}\android.keystore
-        dotnet publish -f net9.0-android -c Release -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="${{github.workspace}}\android.keystore" -p:AndroidSigningKeyAlias=stompboxkeystore -p:AndroidSigningKeyPass="${{ secrets.KEYSTORE_PASS }}"  -p:AndroidSigningStorePass="${{ secrets.KEYSTORE_PASS }}" StompboxUI\StompboxAndroid
+  # The packages, as Build makes them (package.yml), of the commit checked, with the version checked
+  package:
+    needs: check
+    uses: ./.github/workflows/package.yml
+    with:
+      version: ${{ needs.check.outputs.version }}
+      ref: ${{ needs.check.outputs.sha }}
 
-    - name: Upload Android Remote Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ${{github.workspace}}\StompboxUI\StompboxAndroid\bin\Release\net9.0-android\StompboxAndroid.StompboxAndroid-Signed.apk
-        asset_name: StompboxAndroid.StompboxAndroid-Signed.apk
-        asset_content_type: application/zip         
-
-    - name: Publish Linux-x64
-      working-directory: ${{github.workspace}}
-      run: dotnet publish .\StompboxUI\StompboxRemoteGL\StompboxRemoteGL.csproj --runtime linux-x64 -p:PublishSingleFile=true --self-contained true
-
-    - name: Add Linux-x64 Archive
-      working-directory: ${{github.workspace}}
-      run: |
-        mkdir linux-x64-build
-        move StompboxUI\StompboxRemoteGL\bin\Release\net8.0\linux-x64\publish linux-x64-build\StompboxRemote
-        Compress-Archive -Path linux-x64-build\* -Destination StompboxRemoteLinux-X64.zip
-
-    - name: Upload Linux-x64 Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ./StompboxRemoteLinux-x64.zip
-        asset_name: StompboxRemoteLinux-x64.zip
-        asset_content_type: application/zip
-
-    - name: Publish Linux-arm64
-      working-directory: ${{github.workspace}}
-      run: dotnet publish .\StompboxUI\StompboxRemoteGL\StompboxRemoteGL.csproj --runtime linux-arm64 -p:PublishSingleFile=true --self-contained true
-
-    - name: Add Linux-arm64 Archive
-      working-directory: ${{github.workspace}}
-      run: |
-        mkdir linux-arm64-build
-        move StompboxUI\StompboxRemoteGL\bin\Release\net8.0\linux-arm64\publish linux-arm64-build\StompboxRemote
-        Compress-Archive -Path linux-arm64-build\* -Destination StompboxRemoteLinux-Arm64.zip
-
-    - name: Upload Linux-arm64 Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ./StompboxRemoteLinux-Arm64.zip
-        asset_name: StompboxRemoteLinux-Arm64.zip
-        asset_content_type: application/zip
-        
-    - name: Publish OSX-x64
-      working-directory: ${{github.workspace}}
-      run: dotnet publish .\StompboxUI\StompboxRemoteGL\StompboxRemoteGL.csproj --runtime osx-x64 -p:PublishSingleFile=true --self-contained true
-
-    - name: Add OSX-x64 Archive
-      working-directory: ${{github.workspace}}
-      run: |
-        mkdir osx-x64-build
-        move StompboxUI\StompboxRemoteGL\bin\Release\net8.0\osx-x64\publish osx-x64-build\StompboxRemote
-        Compress-Archive -Path osx-x64-build\* -Destination StompboxRemoteMac-X64.zip
-
-    - name: Upload OSX-x64 Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ./StompboxRemoteMac-X64.zip
-        asset_name: StompboxRemoteMac-X64.zip
-        asset_content_type: application/zip
-
-    - name: Publish OSX-arm64
-      working-directory: ${{github.workspace}}
-      run: dotnet publish .\StompboxUI\StompboxRemoteGL\StompboxRemoteGL.csproj --runtime osx-arm64 -p:PublishSingleFile=true --self-contained true
-
-    - name: Add OSX-arm64 Archive
-      working-directory: ${{github.workspace}}
-      run: |
-        mkdir osx-arm64-build
-        move StompboxUI\StompboxRemoteGL\bin\Release\net8.0\osx-arm64\publish osx-arm64-build\StompboxRemote
-        Compress-Archive -Path osx-arm64-build\* -Destination StompboxRemoteMac-Arm64.zip
-        
-    - name: Upload OSX-arm64 Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ./StompboxRemoteMac-Arm64.zip
-        asset_name: StompboxRemoteMac-Arm64.zip
-        asset_content_type: application/zip
-
-  build-rpi:
-    name: Build Raspberry Pi
-    needs: create_release
-    strategy:
-      matrix:
-        native_arch: [rpi4, rpi5]
+  release:
+    name: Release (${{ needs.check.outputs.tag }})
+    needs: [check, package]
     runs-on: ubuntu-latest
-    container: 
-      image: ghcr.io/tttapa/docker-arm-cross-toolchain:aarch64-rpi3-linux-gnu-gcc12
-      options: --user root
+    timeout-minutes: 10
     env:
-      ARCHIVE_NAME: stompbox-jack-${{ matrix.native_arch }}.tgz
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ needs.check.outputs.tag }}
+      SHA: ${{ needs.check.outputs.sha }}
+
     steps:
-    - uses: actions/checkout@v3.3.0
+    - name: Checkout
+      uses: actions/checkout@v7
       with:
-        submodules: recursive
+        fetch-depth: 0
 
-    - name: Build stompbox-jack
-      working-directory: ${{github.workspace}}/build
-      run: |
-        wget https://github.com/mikeoliphant/jack-dev-rpi/raw/refs/heads/main/jackdev.tgz
-        tar -xzf jackdev.tgz
-        cp -r jackdev/lib/* /home/develop/opt/x-tools/aarch64-rpi3-linux-gnu/aarch64-rpi3-linux-gnu/sysroot/usr/lib/
-        cp -r jackdev/include/* /home/develop/opt/x-tools/aarch64-rpi3-linux-gnu/aarch64-rpi3-linux-gnu/sysroot/usr/include
-        cmake .. -DCMAKE_BUILD_TYPE="Release" -DCMAKE_TOOLCHAIN_FILE=/home/develop/opt/x-tools/aarch64-rpi3-linux-gnu/aarch64-${{ matrix.native_arch }}-linux-gnu.toolchain.cmake
-        make -j4
-
-    - name: Add Archive
-      working-directory: ${{github.workspace}}/build
-      run: |
-        tar -czf ${{ env.ARCHIVE_NAME }} stompbox-jack/stompbox-jack
-      
-    - name: Upload Asset
-      uses: actions/upload-release-asset@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Download the packages
+      uses: actions/download-artifact@v8
       with:
-        upload_url: ${{ needs.create_release.outputs.upload_url }}
-        asset_path: ./build/${{ env.ARCHIVE_NAME }}
-        asset_name: ${{ env.ARCHIVE_NAME }}
-        asset_content_type: application/tgz
+        pattern: package-*
+        path: packages
+        merge-multiple: true
+
+    - name: Push the tag
+      if: needs.check.outputs.new_tag == 'true'
+      run: |
+        # Forced: a tag left by a deleted draft is moved (the check found no release on it)
+        git tag -f "$TAG" "$SHA"
+
+        git push --force origin "refs/tags/$TAG"
+
+    - name: Create the draft release
+      run: |
+        flags=()
+        if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+
+        assets=(packages/Stompbox-"$VERSION"-setup.exe packages/Stompbox-"$VERSION"-win-x64.zip
+                packages/Stompbox-"$VERSION"-linux-x64.tar.gz
+                packages/stompbox-jack-"$VERSION"-rpi4.tar.gz packages/stompbox-jack-"$VERSION"-rpi5.tar.gz)
+        for f in "${assets[@]}"; do
+          [ -f "$f" ] || { echo "missing $f"; ls packages; exit 1; }
+        done
+
+        gh release create "$TAG" "${assets[@]}" \
+          --verify-tag --draft --title "Stompbox $VERSION" --notes "" "${flags[@]}"

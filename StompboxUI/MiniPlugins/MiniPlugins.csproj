@@ -1,29 +1,36 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+	<!--
+	  Small plugins built on stompbox's engine (AmpPlugin, BassDrivePlugin), each a fixed chain. Not packaged: the
+	  AudioPlugSharp bridge loads the first plugin class it finds in a DLL, so a DAW plugin needs a project of its own.
+	-->
 	<PropertyGroup>
 		<OutputType>Library</OutputType>
-		<TargetFramework>net10.0-windows</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
 		<RollForward>Major</RollForward>
 		<PublishReadyToRun>false</PublishReadyToRun>
 		<TieredCompilation>false</TieredCompilation>
-		<UseWindowsForms>true</UseWindowsForms>
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+		<EnableDynamicLoading>true</EnableDynamicLoading>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="AudioPlugSharp" Version="0.7.13" />
-		<PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.4" />
-		<PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.4" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<ProjectReference Include="..\..\Dependencies\UILayout\UILayout.MonoGame.WindowsDX\UILayout.MonoGame.WindowsDX.csproj" />
+		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\AudioPlugSharpUILayout\AudioPlugSharpUILayout.csproj" />
+		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\AudioPlugSharp\AudioPlugSharp.csproj" />
+		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.MonoGame\UILayout.MonoGame.csproj" />
 		<ProjectReference Include="..\StompboxClient\StompboxAPI\StompboxAPI.csproj" />
 	</ItemGroup>
-	<Target Name="RestoreDotnetTools" BeforeTargets="Restore">
-		<Message Text="Restoring dotnet tools" Importance="High" />
-		<Exec Command="dotnet tool restore" />
-	</Target>
+
+	<!-- The images: UILayout's, AudioPlugSharpUILayout's and Stompbox's, in one set of sheets embedded here
+	     (MiniPluginLayout sets Layout.ImageAssembly) -->
+	<PropertyGroup>
+		<ImageSheetIncludeReferences>true</ImageSheetIncludeReferences>
+	</PropertyGroup>
+	<ItemGroup>
+		<ImageSetProject Include="..\StompboxImages\StompboxImages.csproj" />
+	</ItemGroup>
+	<Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.ImageSheetProcessor\ImageSheets.targets" />
+
 	<Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
 	<Import Project="..\StompboxMonoGame\StompboxMonoGame.projitems" Label="Shared" />
 </Project>

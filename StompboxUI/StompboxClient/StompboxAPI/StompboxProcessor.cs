@@ -24,7 +24,7 @@ namespace StompboxAPI
             NativeApi.SetMaxAudioBufferSize(nativeProcessor, numSamples);
         }
 
-        public UnmanagedAudioPlugin CreatePlugin(string id)
+        public UnmanagedAudioPlugin? CreatePlugin(string id)
         {
             return CreatePluginFromNative(NativeApi.CreatePlugin(nativeProcessor, id));
         }
@@ -56,9 +56,10 @@ namespace StompboxAPI
             return NativeApi.GetGlobalChain(nativeProcessor);
         }
 
-        public string GetPluginSlot(string slotName)
+        // Null for an empty slot
+        public string? GetPluginSlot(string slotName)
         {
-            return Marshal.PtrToStringAnsi(NativeApi.GetPluginSlot(nativeProcessor, slotName));
+            return Marshal.PtrToStringUTF8(NativeApi.GetPluginSlot(nativeProcessor, slotName));
         }
 
         public void SetPluginSlot(string slotName, string pluginID)
@@ -76,14 +77,14 @@ namespace StompboxAPI
             return NativeApi.GetListFromStringVector(NativeApi.GetPresets(nativeProcessor));
         }
 
-        public string GetCurrentPreset()
+        public string? GetCurrentPreset()
         {
             IntPtr preset = NativeApi.GetCurrentPreset(nativeProcessor);
 
             if (preset == IntPtr.Zero)
                 return null;
 
-            return Marshal.PtrToStringAnsi(preset);
+            return Marshal.PtrToStringUTF8(preset);
         }
 
         public void LoadPreset(string presetName)
@@ -106,7 +107,7 @@ namespace StompboxAPI
             NativeApi.Process(nativeProcessor, input, output, bufferSize);
         }
 
-        UnmanagedAudioPlugin CreatePluginFromNative(IntPtr nativePtr)
+        UnmanagedAudioPlugin? CreatePluginFromNative(IntPtr nativePtr)
         {
             if (nativePtr == IntPtr.Zero)
                 return null;
@@ -118,18 +119,22 @@ namespace StompboxAPI
             return newPlugin;
         }
 
+        // Empty for no chain
         List<UnmanagedAudioPlugin> GetChainPlugins(IntPtr plugVec)
         {
-            if (plugVec == IntPtr.Zero)
-                return null;
-
             List<UnmanagedAudioPlugin> list = new();
+
+            if (plugVec == IntPtr.Zero)
+                return list;
 
             uint size = NativeApi.GetPluginVectorSize(plugVec);
 
             for (uint i = 0; i < size; i++)
             {
-                list.Add(CreatePluginFromNative(NativeApi.GetPluginVectorValue(plugVec, i)));
+                UnmanagedAudioPlugin? plugin = CreatePluginFromNative(NativeApi.GetPluginVectorValue(plugVec, i));
+
+                if (plugin != null)
+                    list.Add(plugin);
             }
 
             return list;

@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<!--
+		Stompbox's image DLL: its images, from SrcTextures (StompboxImageSet). The plugin's and the apps' builds render it
+		into their sheets (ImageSetProject); nothing references it at run time.
+	-->
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="SrcTextures\*.svg" LogicalName="%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<!-- The processor loads this DLL with its own copy of the ImageSet types -->
+	<ItemGroup>
+		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.ImageSheetProcessor\UILayout.ImageSheetProcessor.csproj"
+			Private="false" />
+	</ItemGroup>
+
+</Project>
