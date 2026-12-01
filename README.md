@@ -3,7 +3,7 @@
 Stompbox is a guitar amplification and effects application, arranged as a digital version of a guitar pedalboard.
 
 It can be run as a plugin (VST3/CLAP on Windows/Linux) or as a standalone app on Windows (ASIO/JACK) or Linux (JACK/ALSA).
-It can also be run as a headless [JACK Audio](https://github.com/jackaudio) client with a remote-controlled user interface. 
+It can also be run as a headless JACK client with a remote-controlled user interface. 
 
 I run it as both a plugin in a DAW on my PC, and (mostly) headless on my Raspberry Pi pedalboard.
 
