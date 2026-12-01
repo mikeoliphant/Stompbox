@@ -15,8 +15,6 @@ namespace Stompbox
     /// </summary>
     public class PluginPicker : Frame, IPopup
     {
-        public static float ItemWidth = 102;
-
         const float TileSpacing = 4;
         const float SectionSpacing = 16;
         const float RowSpacing = 10;
@@ -112,13 +110,22 @@ namespace Stompbox
                     byCategory[category] = section;
                 }
 
-                section.AddPlugin(plugin, ItemWidth - TileSpacing, delegate
+                section.AddPlugin(plugin, delegate
                 {
                     selectAction?.Invoke(plugin.Name);
 
                     CloseAction();
                 });
             }
+
+            // Every tile as tall as the tallest
+            float tileHeight = 0;
+
+            foreach (PluginSection section in byCategory.Values)
+                tileHeight = Math.Max(tileHeight, section.TallestTile());
+
+            foreach (PluginSection section in byCategory.Values)
+                section.SetTileHeight(tileHeight);
 
             // The default order, then categories it doesn't know (in the definitions' order), then the uncategorized
             foreach (string category in DefaultCategoryOrder)
@@ -251,7 +258,7 @@ namespace Stompbox
         {
             public string Category { get; private set; }
 
-            /// <summary>The width of its plugins' row (the tiles are a fixed width).</summary>
+            /// <summary>The width of its plugins' row (each tile as wide as its content: its name, its controls).</summary>
             public float TilesWidth { get; private set; }
 
             HorizontalStack tileStack;
@@ -264,7 +271,6 @@ namespace Stompbox
 
                 Children.Add(new TextBlock(string.IsNullOrEmpty(category) ? "Other" : category)
                 {
-                    TextFont = Layout.Current.Theme.SmallFont,
                     TextColor = Layout.Current.Theme.Text
                 });
 
@@ -272,18 +278,41 @@ namespace Stompbox
                 Children.Add(tileStack);
             }
 
-            public void AddPlugin(IAudioPlugin plugin, float tileWidth, Action clickAction)
+            public void AddPlugin(IAudioPlugin plugin, Action clickAction)
             {
-                tileStack.Children.Add(new MiniPluginInterface(plugin)
+                MiniPluginInterface tile = new MiniPluginInterface(plugin)
                 {
-                    MinWidth = tileWidth,
                     HighlightOnHover = true,
                     ClickAction = clickAction
-                });
+                };
 
-                int count = tileStack.Children.Count;
+                tileStack.Children.Add(tile);
 
-                TilesWidth = (count * (tileWidth + TileSpacing)) - TileSpacing;
+                tile.GetSize(out float tileWidth, out _);
+
+                TilesWidth += (tileStack.Children.Count > 1) ? (TileSpacing + tileWidth) : tileWidth;
+            }
+
+            /// <summary>The height of its tallest tile, as its content makes it.</summary>
+            public float TallestTile()
+            {
+                float height = 0;
+
+                foreach (UIElement tile in tileStack.Children)
+                {
+                    tile.GetSize(out _, out float tileHeight);
+
+                    height = Math.Max(height, tileHeight);
+                }
+
+                return height;
+            }
+
+            /// <summary>Makes every tile at least the height (the tallest tile's of all sections).</summary>
+            public void SetTileHeight(float height)
+            {
+                foreach (UIElement tile in tileStack.Children)
+                    ((MiniPluginInterface)tile).MinHeight = height;
             }
         }
 

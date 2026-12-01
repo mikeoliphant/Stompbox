@@ -378,6 +378,37 @@ namespace Stompbox
         {
         }
 
+        /// <summary>
+        /// How many dials and lamps go on a line (0: all on one): with more than two and no drop-downs (haveTextParams),
+        /// two lines, the first with the extra one. Sliders don't count (they go on one line).
+        /// </summary>
+        protected int ControlsPerLine(bool showAdvanced, out bool haveTextParams)
+        {
+            haveTextParams = false;
+
+            int paramCount = 0;
+
+            foreach (PluginParameter parameter in Plugin.Parameters)
+            {
+                if (!parameter.IsAdvanced || showAdvanced)
+                {
+                    if ((parameter.ParameterType == EParameterType.Enum) || (parameter.ParameterType == EParameterType.File) || (parameter.ParameterType == EParameterType.Int))
+                    {
+                        haveTextParams = true;
+                    }
+                    else if (parameter.ParameterType != EParameterType.VSlider)
+                    {
+                        paramCount++;
+                    }
+                }
+            }
+
+            if (haveTextParams || (paramCount <= 2))
+                return 0;
+
+            return (int)Math.Ceiling((float)paramCount / 2.0f);
+        }
+
         protected UIElement CreateControl(PluginParameter parameter)
         {
             VerticalStack controlVStack = new VerticalStack()
@@ -625,7 +656,13 @@ namespace Stompbox
 
     public class MiniPluginInterface : PluginInterfaceBase
     {
+        // Between the lines of marks: negative, as the marks fill little of the font's line
+        const float MarkLineSpacing = -8;
+
         public float MinWidth { get; set; } = 0;
+
+        /// <summary>The least height (the plugin picker's tiles all as tall as the tallest).</summary>
+        public float MinHeight { get; set; } = 0;
 
         public MiniPluginInterface(IAudioPlugin plugin)
             : base(plugin)
@@ -653,6 +690,9 @@ namespace Stompbox
 
             if (width < MinWidth)
                 width = MinWidth;
+
+            if (height < MinHeight)
+                height = MinHeight;
         }
 
         protected override void AddControls(Dock dock)
@@ -667,8 +707,15 @@ namespace Stompbox
                 TextFont = Layout.Current.Theme.SmallFont
             });
 
-            HorizontalStack controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center };
-            vStack.Children.Add(controlStack);
+            // In lines as the full plugin's dials and lamps, drawn closer than the font's line height (the marks are
+            // short)
+            VerticalStack lineStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = MarkLineSpacing };
+            vStack.Children.Add(lineStack);
+
+            int controlsPerLine = ControlsPerLine(false, out _);
+            int controlsOnLine = 0;
+
+            HorizontalStack controlStack = null;
 
             foreach (PluginParameter parameter in Plugin.Parameters)
             {
@@ -677,6 +724,12 @@ namespace Stompbox
 
                 if (!parameter.IsAdvanced && !(parameter.ParameterType == EParameterType.Enum) && !(parameter.ParameterType == EParameterType.File) && !(parameter.ParameterType == EParameterType.Int))
                 {
+                    if (controlStack == null)
+                    {
+                        controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center };
+                        lineStack.Children.Add(controlStack);
+                    }
+
                     if (parameter.ParameterType == EParameterType.VSlider)
                     {
                         controlStack.Children.Add(new UIElementWrapper
@@ -702,6 +755,14 @@ namespace Stompbox
                                 HorizontalAlignment = EHorizontalAlignment.Center
                             }
                         });
+                    }
+
+                    controlsOnLine++;
+
+                    if (controlsOnLine == controlsPerLine)
+                    {
+                        controlsOnLine = 0;
+                        controlStack = null;
                     }
                 }
             }
@@ -1049,37 +1110,13 @@ namespace Stompbox
 
             HorizontalStack currentControlStack = null;
 
-            bool haveTextParams = false;
+            int controlsPerLine = ControlsPerLine(showAdvancedControls, out bool haveTextParams);
 
             HorizontalStack textStack = null;
-
-            int paramCount = 0;
-
-            foreach (PluginParameter parameter in Plugin.Parameters)
-            {
-                if (!parameter.IsAdvanced || showAdvancedControls)
-                {
-                    if ((parameter.ParameterType == EParameterType.Enum) || (parameter.ParameterType == EParameterType.File) || (parameter.ParameterType == EParameterType.Int))
-                    {
-                        haveTextParams = true;
-                    }
-                    else if (parameter.ParameterType != EParameterType.VSlider)
-                    {
-                        paramCount++;
-                    }
-                }
-            }
 
             if (haveTextParams)
             {
                 textStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center, ChildSpacing = 2 };
-            }
-
-            int controlsPerLine = 0;
-
-            if (!haveTextParams && (paramCount > 2))
-            {
-                controlsPerLine = (int)Math.Ceiling((float)paramCount / 2.0f);
             }
 
             int controlsOnLine = 0;
