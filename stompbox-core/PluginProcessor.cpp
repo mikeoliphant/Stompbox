@@ -774,7 +774,8 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
         else if (commandWords[0] == "Shutdown")
         {
 #ifdef __linux__
-            system("shutdown -P now");
+            if (system("shutdown -P now") != 0)
+                fprintf(stderr, "Shutdown failed\n");
 #endif
         }
         else if (commandWords[0] == "SetGlobalChain")
@@ -1642,7 +1643,7 @@ void PluginProcessor::Process(float* input, float* output, size_t count)
             if (inSplit)
             {
                 // Merge our split data back
-                for (int i = 0; i < count; i++)
+                for (size_t i = 0; i < count; i++)
                 {
                     output[i] += splitBuffer[i];
                 }

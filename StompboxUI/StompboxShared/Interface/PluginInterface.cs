@@ -1497,13 +1497,13 @@ namespace Stompbox
     public class FileInterface : HorizontalStack
     {
         // Where the last import came from, to start the next one there
-        static string? lastImportFolder;
+        static string lastImportFolder;
 
         public Action<int> SelectionChangedAction { get; set; }
 
         PluginParameter parameter;
         DropDown<int> dropDown;
-        ImageButton? menuButton;
+        ImageButton menuButton;
 
         public FileInterface(PluginParameter parameter, bool showFileMenu)
         {
@@ -1559,7 +1559,7 @@ namespace Stompbox
                     {
                         try
                         {
-                            OpenFolder(Path.Combine(StompboxClient.Instance.PluginPath, parameter.FilePath!));
+                            OpenFolder(Path.Combine(StompboxClient.Instance.PluginPath, parameter.FilePath));
                         }
                         catch { }
                     }
@@ -1571,10 +1571,10 @@ namespace Stompbox
                 items.Add(new ContextMenuItem { Text = "Delete current " + parameter.Name + "...", AfterCloseAction = ConfirmDelete });
             }
 
-            Layout.Current.ShowPopup(new Menu(items), menuButton!.ContentBounds.Center);
+            Layout.Current.ShowPopup(new Menu(items), menuButton.ContentBounds.Center);
         }
 
-        string? GetSelectedName()
+        string GetSelectedName()
         {
             int index = (int)parameter.Value;
             string[] names = parameter.EnumValues ?? [];
@@ -1584,7 +1584,7 @@ namespace Stompbox
 
         void ConfirmDelete()
         {
-            string? name = GetSelectedName();
+            string name = GetSelectedName();
 
             if (name == null)
                 return;
@@ -1597,11 +1597,11 @@ namespace Stompbox
 
         void Delete(string name)
         {
-            string folder = parameter.FilePath!;
+            string folder = parameter.FilePath;
             string[] extensions = parameter.FileExtensions ?? [];
 
             // The list has names without extensions: the file of the folder's with that name and one of the extensions
-            string? path = Directory.EnumerateFiles(Path.Combine(StompboxClient.Instance.PluginPath, folder))
+            string path = Directory.EnumerateFiles(Path.Combine(StompboxClient.Instance.PluginPath, folder))
                 .Where(file => (Path.GetFileNameWithoutExtension(file) == name) && extensions.Contains(Path.GetExtension(file).ToLowerInvariant()))
                 .Order(StringComparer.Ordinal)
                 .FirstOrDefault();
@@ -1630,14 +1630,14 @@ namespace Stompbox
 
         void Import()
         {
-            string folder = parameter.FilePath!;
+            string folder = parameter.FilePath;
             string[] extensions = parameter.FileExtensions ?? [];
 
 #if ANDROID
             // No file dialogs (and never shown: Android is only a remote, which has no file menu)
-            string? source = null;
+            string source = null;
 #else
-            string? source = Layout.Current.GetFile(lastImportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            string source = Layout.Current.GetFile(lastImportFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 folder + " (" + string.Join(", ", extensions) + ")", string.Join(",", extensions.Select(extension => extension.TrimStart('.'))));
 #endif
 

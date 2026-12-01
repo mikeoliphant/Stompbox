@@ -95,10 +95,10 @@ class StompboxLV2Plugin
 {
 public:
 	StompboxLV2Plugin() :
+		processor("./"),
 		controlAtomPort(),
 		inputAudioPort(),
-		outputAudioPort(),
-		processor("./")
+		outputAudioPort()
 	{
 		//AddPort(controlAtomPort);
 		AddPort(inputAudioPort);

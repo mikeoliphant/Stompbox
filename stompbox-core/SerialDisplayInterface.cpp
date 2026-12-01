@@ -259,9 +259,9 @@ void SerialDisplayInterface::UpdateRecordSeconds(float recordSeconds)
 
 	serialTFT->fillRect(0, yCenter - 20, screenWidth, 40, BACKGROUND_COLOR);
 
-	char secondsBuf[6];
+	char secondsBuf[16];
 
-	snprintf(secondsBuf, 6, "%02d:%02d", (int)recordSeconds / 60, (int)recordSeconds % 60);
+	snprintf(secondsBuf, sizeof(secondsBuf), "%02d:%02d", (int)recordSeconds / 60, (int)recordSeconds % 60);
 
 	serialTFT->setTextColor(0xffff);
 	serialTFT->setTextAlignment("mc");
