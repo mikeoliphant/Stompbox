@@ -4,6 +4,7 @@
 #define FAUSTFLOAT float
 #endif
 
+#include <cmath>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -64,6 +65,7 @@ struct StompBoxParameter
 	const std::vector<std::string>* FileExtensions = nullptr;	// File parameters: ".nam" and the like
 	bool IsDirty = false;
 	bool SuppressSave = false;
+	float LastSentValue = NAN;	// Output parameters: the value last sent to the client (PluginProcessor::UpdateClient)
 	float GetValue() const;
 	void SetValue(float value);
 	float GetMaxValue() const;	// A file parameter's from its list, which a rescan can change

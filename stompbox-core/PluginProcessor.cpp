@@ -218,6 +218,9 @@ void PluginProcessor::UpdateClient()
             {
                 clientUpdateFrame++;
 
+                // Output parameters go only when they change, or all of them when a client needs them again
+                bool resend = resendOutputs.exchange(false);
+
                 for (auto& element : chainList)
                 {
                     for (auto& plugin : element->Plugins.GetRead())
@@ -228,6 +231,13 @@ void PluginProcessor::UpdateClient()
                             {
                                 if (param.IsOutput)
                                 {
+                                    float value = param.GetValue();
+
+                                    if (!resend && (value == param.LastSentValue))
+                                        continue;
+
+                                    param.LastSentValue = value;
+
                                     cmd.clear();
 
                                     cmd.append("SetParam ");
@@ -235,7 +245,7 @@ void PluginProcessor::UpdateClient()
                                     cmd.append(" ");
                                     cmd.append(param.Name);
                                     cmd.append(" ");
-                                    cmd.append(std::to_string(param.GetValue()));
+                                    cmd.append(std::to_string(value));
                                     cmd.append("\r\n");
 
                                     SendClientMessage(cmd);
@@ -299,6 +309,9 @@ void PluginProcessor::UpdatePlugins()
     }
 
     fprintf(stderr, "\n");
+
+    // A client may have made new plugins for the chains, which don't have the output values yet
+    resendOutputs = true;
 
 	tuner = pluginFactory.FindPlugin("Tuner");
     audioFileRecorder = pluginFactory.FindPlugin("AudioFileRecorder");
@@ -1186,6 +1199,9 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
         else if (commandWords[0] == "PluginOutputOn")
         {
             pluginOutputOn = true;
+
+            // A client just connected: it has none of the output values
+            resendOutputs = true;
         }
         else if (commandWords[0] == "PluginOutputOff")
         {

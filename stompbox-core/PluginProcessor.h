@@ -1,6 +1,7 @@
 #pragma once
 
 #include <math.h>
+#include <atomic>
 #include <list>
 #include "StompBox.h"
 #include "PluginFactory.h"
@@ -72,6 +73,7 @@ protected:
 	std::string previewPreset;
 	std::string clientCommand;
 	bool pluginOutputOn = false;
+	std::atomic<bool> resendOutputs = false;	// Send every output parameter on the next update, changed or not
 	bool midiLocked = false;
 	int currentMidiMode = MIDI_MODE_STOMP;
 	std::list<CCMap> ccMapEntries;

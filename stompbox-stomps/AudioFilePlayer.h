@@ -73,6 +73,11 @@ public:
 	}
 };
 
+// The looper's record state (the "RecordState" output parameter, so a float)
+constexpr float RECORD_STATE_IDLE = 0;
+constexpr float RECORD_STATE_ARMED = 1;		// Starts recording when the file next loops around
+constexpr float RECORD_STATE_RECORDING = 2;	// For one pass of the file
+
 class AudioFilePlayer : public StompBox
 {
 private:
@@ -80,13 +85,16 @@ private:
 	float level = 0.5;
 	float playing = 0;
 	float position = 0;
+	float recordState = RECORD_STATE_IDLE;	// Written by the audio thread only
 	PlayerFileLoader fileLoader;
 	PlayerFile* currentFile = nullptr;	// The audio thread's
 	std::atomic<bool> needSeek = false;
-	bool recordArmed = false;
-	bool recording = false;
+	std::atomic<bool> needRecordToggle = false;
+	std::atomic<bool> needRecordStop = false;
 	bool haveRecording = false;
 	size_t readPosition = 0;
+
+	void StopRecord();
 
 public:
 	AudioFilePlayer(const FileType& fileType);

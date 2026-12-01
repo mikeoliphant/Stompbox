@@ -6,6 +6,15 @@ namespace Stompbox
 {
     public class AudioFilePlayerInterface : PluginInterface
     {
+        // The engine's RecordState values
+        const int RecordStateArmed = 1;
+        const int RecordStateRecording = 2;
+
+        // The record button while it isn't recording: a dark (unlit) red
+        static readonly UIColor RecordOffColor = new UIColor(110, 35, 35);
+
+        ImageButton recordButton;
+
         public AudioFilePlayerInterface(IAudioPlugin plugin)
             : base(plugin)
         {
@@ -52,14 +61,44 @@ namespace Stompbox
                 }
             });
 
-            controlStack.Children.Add(new ImageButton("Record")
+            // Arms recording (from the next loop around, for one pass), or cancels it
+            recordButton = new ImageButton("Record")
             {
-                ImageColor = UIColor.Red,
+                ImageColor = RecordOffColor,
                 PressAction = delegate
                 {
-                    StompboxClient.Instance.SendCommand("SendCommand " + Plugin.ID + " ArmRecord");
+                    StompboxClient.Instance.SendCommand("SendCommand " + Plugin.ID + " Record");
                 }
-            });
+            };
+
+            controlStack.Children.Add(recordButton);
+        }
+
+        protected override void DrawContents()
+        {
+            UpdateRecordButton();
+
+            base.DrawContents();
+        }
+
+        /// <summary>The record button from the engine's record state: dark while idle, blinking while armed, lit while recording.</summary>
+        void UpdateRecordButton()
+        {
+            if (recordButton == null)
+                return;
+
+            PluginParameter playing = Plugin.GetParameter("Playing");
+            PluginParameter recordState = Plugin.GetParameter("RecordState");
+
+            int state = 0;
+
+            // Only a playing file records (a stopped one's last state is stale)
+            if ((playing != null) && (playing.Value == 1) && (recordState != null))
+                state = (int)recordState.Value;
+
+            bool lit = (state == RecordStateRecording) || ((state == RecordStateArmed) && (((Environment.TickCount64 / 250) % 2) == 0));
+
+            recordButton.ImageColor = lit ? UIColor.Red : RecordOffColor;
         }
     }
 }

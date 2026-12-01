@@ -28,6 +28,16 @@ AudioFilePlayer::AudioFilePlayer(const FileType& fileType) :
 	positionParam.SourceVariable = &position;
 	positionParam.DefaultValue = position;
 	positionParam.SuppressSave = true;
+
+	auto& recordStateParam = AddParameter();
+	recordStateParam.Name = "RecordState";
+	recordStateParam.ParameterType = PARAMETER_TYPE_INT;
+	recordStateParam.SourceVariable = &recordState;
+	recordStateParam.MinValue = RECORD_STATE_IDLE;
+	recordStateParam.MaxValue = RECORD_STATE_RECORDING;
+	recordStateParam.DefaultValue = RECORD_STATE_IDLE;
+	recordStateParam.IsOutput = true;
+	recordStateParam.SuppressSave = true;
 }
 
 void AudioFilePlayer::SetParameterValue(StompBoxParameter& param, float value)
@@ -43,24 +53,34 @@ void AudioFilePlayer::SetParameterValue(StompBoxParameter& param, float value)
 		// Applied by the audio thread, which owns the current file
 		needSeek = true;
 	}
+	else if (param.Name == "Playing")
+	{
+		// Stopping drops an armed or unfinished recording (the audio thread does it when it next runs)
+		if (playing != 1)
+			needRecordStop = true;
+	}
 }
 
 void AudioFilePlayer::HandleCommand(const std::vector<std::string>& commandWords)
 {
 	if (commandWords.size() > 2)
 	{
-		if (commandWords[2] == "ArmRecord")
+		// "Record" arms recording, or cancels it if it's armed or recording ("ArmRecord" is the older clients' name)
+		if ((commandWords[2] == "Record") || (commandWords[2] == "ArmRecord"))
 		{
 			if (playing == 1)
-			{
-				recordArmed = true;
-				haveRecording = false;
-				recording = false;
-
-				fprintf(stderr, "AudioFilePlayer record armed\n");
-			}
+				needRecordToggle = true;
 		}
 	}
+}
+
+// Back to idle: a recording cut short has written over part of the last one, so neither is kept
+void AudioFilePlayer::StopRecord()
+{
+	if (recordState == RECORD_STATE_RECORDING)
+		haveRecording = false;
+
+	recordState = RECORD_STATE_IDLE;
 }
 
 void AudioFilePlayer::init(int newSamplingFreq)
@@ -79,10 +99,32 @@ void AudioFilePlayer::compute(int count, float* input, float* output)
 	{
 		currentFile = file;
 
-		recordArmed = false;
-		recording = false;
+		recordState = RECORD_STATE_IDLE;
 		haveRecording = false;
 		readPosition = 0;
+	}
+
+	if (needRecordStop.exchange(false))
+	{
+		needRecordToggle = false;
+
+		StopRecord();
+	}
+
+	if (needRecordToggle.exchange(false) && (file != nullptr))
+	{
+		if (recordState == RECORD_STATE_IDLE)
+		{
+			recordState = RECORD_STATE_ARMED;
+
+			fprintf(stderr, "AudioFilePlayer record armed\n");
+		}
+		else
+		{
+			StopRecord();
+
+			fprintf(stderr, "AudioFilePlayer record cancelled\n");
+		}
 	}
 
 	if (needSeek.exchange(false) && (file != nullptr))
@@ -109,17 +151,13 @@ void AudioFilePlayer::compute(int count, float* input, float* output)
 	size_t leftToRead = count;
 	size_t outputPos = 0;
 
-	float* recordInput = input;
-
 	while (leftToRead > 0)
 	{
 		size_t toRead = std::min(leftToRead, numSamples - readPosition);
 
-		if (recording)
+		if (recordState == RECORD_STATE_RECORDING)
 		{
-			memcpy(recordBuffer + readPosition, recordInput, toRead * sizeof(float));
-
-			recordInput += toRead;
+			memcpy(recordBuffer + readPosition, input + outputPos, toRead * sizeof(float));
 		}
 
 		for (size_t i = 0; i < toRead; i++)
@@ -128,7 +166,7 @@ void AudioFilePlayer::compute(int count, float* input, float* output)
 
 			if (haveRecording)
 			{
-				output[outputPos] += recordBuffer[readPosition + i];
+				output[outputPos] += recordBuffer[readPosition + i] * linearLevel;
 			}
 
 			outputPos++;
@@ -143,24 +181,23 @@ void AudioFilePlayer::compute(int count, float* input, float* output)
 
 			readPosition = 0;
 
-			if (recording)
+			if (recordState == RECORD_STATE_RECORDING)
 			{
-				// If we are recording, stop
+				// One pass recorded: play it from now on
 
-				recordArmed = recording = false;
+				recordState = RECORD_STATE_IDLE;
 				haveRecording = true;
 
 				fprintf(stderr, "AudioFilePlayer record finished\n");
 			}
-			else
+			else if (recordState == RECORD_STATE_ARMED)
 			{
-				// If recording is armed, turn it on when the file loops around
-				if (recordArmed)
-				{
-					recording = true;
+				// Armed: record this pass, over the last recording (which stops playing now)
 
-					fprintf(stderr, "AudioFilePlayer record started\n");
-				}
+				recordState = RECORD_STATE_RECORDING;
+				haveRecording = false;
+
+				fprintf(stderr, "AudioFilePlayer record started\n");
 			}
 		}
 	}
