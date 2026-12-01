@@ -44,7 +44,8 @@ The packages' README.txt says where everything goes. The plugin needs the [.NET 
 
 # User data location
 
-When running locally (DAW plugin or standalone), files, such as NAM models, impulse responses, etc. go in your local user roaming AppData folder. Go to "%APPDATA%" in file explorer, and you should see a "stompbox" folder after the VST has been loaded at least once.
+When running locally (DAW plugin or standalone), files, such as NAM models, impulse responses, etc. go in your local user app folder ("%APPDATA\stompbox" on Windows, "~/.config/stompbox" on Linux.
+This folder will be created once you have run Stompbox at least once.
 
 The "stompbox" folder has the following sub-folders:
 
