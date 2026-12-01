@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <g stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Handle: white outline around a black strap -->
+    <path d="M84 40 V28 A10 10 0 0 1 94 18 H162 A10 10 0 0 1 172 28 V40" fill="none" stroke-width="22"/>
+    <path d="M84 40 V28 A10 10 0 0 1 94 18 H162 A10 10 0 0 1 172 28 V40" fill="none" stroke="#000" stroke-width="8"/>
+
+    <!-- Feet -->
+    <rect x="34" y="226" width="34" height="20" rx="5" fill="#000" stroke-width="6"/>
+    <rect x="188" y="226" width="34" height="20" rx="5" fill="#000" stroke-width="6"/>
+
+    <!-- Cabinet -->
+    <rect x="10" y="36" width="236" height="198" rx="18" fill="#000" stroke-width="8"/>
+
+    <!-- Control panel divider -->
+    <line x1="14" y1="90" x2="242" y2="90" stroke-width="7"/>
+
+    <!-- Knobs with pointers -->
+    <g fill="none" stroke-width="6">
+      <circle cx="42" cy="63" r="13"/>
+      <circle cx="84" cy="63" r="13"/>
+      <circle cx="126" cy="63" r="13"/>
+      <circle cx="168" cy="63" r="13"/>
+      <line x1="42" y1="63" x2="35" y2="55"/>
+      <line x1="84" y1="63" x2="84" y2="52"/>
+      <line x1="126" y1="63" x2="134" y2="55"/>
+      <line x1="168" y1="63" x2="177" y2="59"/>
+    </g>
+
+    <!-- Input jack -->
+    <circle cx="214" cy="63" r="13" fill="none" stroke-width="6"/>
+    <circle cx="214" cy="63" r="5" fill="#fff" stroke="none"/>
+
+    <!-- Grille badge -->
+    <!-- Segoe UI Black "s" (text converted to a path) -->
+    <path transform="translate(128 162) scale(0.9534) translate(-50.293 -150)" fill="#fff" stroke="none" d="m 91.210937,166.79687 q 0,16.99219 -12.988281,26.36719 -12.890625,9.27735 -36.035156,9.27735 -6.738281,0 -16.699219,-1.36719 Q 15.625,199.70703 9.375,197.75391 v -29.19922 q 18.457031,8.20312 30.859375,8.20312 12.207031,0 12.207031,-6.34765 0,-2.63672 -2.832031,-4.29688 -2.832031,-1.75781 -14.84375,-5.76172 Q 21.484375,156.15234 15.429688,149.21875 9.375,142.28516 9.375,131.15234 q 0,-15.52734 12.304687,-24.51171 12.402344,-9.082036 34.765625,-9.082036 13.085938,0 27.734375,3.808596 v 28.02734 Q 78.027344,126.75781 70.703125,125 q -7.324219,-1.75781 -12.304688,-1.75781 -4.101562,0 -6.542968,1.36719 -2.441407,1.36718 -2.441407,3.80859 0,2.83203 2.636719,4.58984 2.636719,1.75781 10.546875,4.19922 15.332031,4.49219 21.972656,11.52344 6.640625,7.03125 6.640625,18.0664 z"/>
+  </g>
+</svg>
