@@ -47,7 +47,7 @@ void AudioFilePlayer::SetParameterValue(StompBoxParameter& param, float value)
 	{
 		if (waveReader)
 		{
-			readPosition = (int)(waveReader->NumSamples * position);
+			readPosition = std::min((size_t)(waveReader->NumSamples * std::clamp(position, 0.0f, 1.0f)), waveReader->NumSamples);
 		}
 	}
 }
@@ -82,13 +82,13 @@ void AudioFilePlayer::SetFile()
 		delete waveReader;
 		waveReader = nullptr;
 
-		delete recordBuffer;
+		delete[] recordBuffer;
 		recordBuffer = nullptr;
 	}
 
-	if ((fileIndex >= 0) && (fileType.GetFileNames().size() >= (size_t)fileIndex))
+	if ((fileIndex >= 0) && ((size_t)fileIndex < fileType.GetFilePaths().size()))
 	{
-		waveReader = new WaveReader(fileType.GetFilePaths()[(int)fileIndex].string(), (uint32_t)samplingFreq);
+		waveReader = new WaveReader(fileType.GetFilePaths()[(int)fileIndex].string(), (uint32_t)samplingFreq, WaveChannels::Average);
 
 		if (waveReader->NumSamples == 0)
 		{

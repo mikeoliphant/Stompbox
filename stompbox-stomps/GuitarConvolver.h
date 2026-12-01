@@ -47,7 +47,7 @@ protected:
 	{
 		std::cout << "Loading IR from: " << loadPath << std::endl;
 			
-		WaveReader* waveReader = new WaveReader(loadPath.string(), (int)sampleRate);
+		WaveReader* waveReader = new WaveReader(loadPath.string(), (int)sampleRate, WaveChannels::First);
 
 		float* waveData = waveReader->GetWaveData();
 

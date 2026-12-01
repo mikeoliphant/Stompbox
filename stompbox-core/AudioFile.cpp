@@ -5,7 +5,7 @@
 #include "dr_wav.h"
 #include "CDSPResampler.h"
 
-WaveReader::WaveReader(const std::string filename, const uint32_t desiredSampleRate)
+WaveReader::WaveReader(const std::string filename, const uint32_t desiredSampleRate, const WaveChannels channelMode)
 {
 	memset(&waveHeader, 0, sizeof(waveHeader));
 
@@ -13,38 +13,83 @@ WaveReader::WaveReader(const std::string filename, const uint32_t desiredSampleR
 	unsigned int sampleRate;
 	drwav_uint64 numFrames;
 
-	waveData = drwav_open_file_and_read_pcm_frames_f32(filename.c_str(), &channels, &sampleRate, &numFrames, nullptr);
+	float* fileData = drwav_open_file_and_read_pcm_frames_f32(filename.c_str(), &channels, &sampleRate, &numFrames, nullptr);
 
-	if (waveData != nullptr)
+	if ((fileData == nullptr) || (numFrames == 0) || (channels == 0))
 	{
-		NumSamples = (size_t)numFrames;
-		NumChannels = (size_t)channels;
-		SampleRate = (uint32_t)sampleRate;
+		drwav_free(fileData, nullptr);
 
-		if (SampleRate != desiredSampleRate)
-		{
-			r8b::CDSPResampler16IR resampler(sampleRate, desiredSampleRate, (int)numFrames);
-			int resampledFrames = resampler.getMaxOutLen(0);
-
-			float *resampled = new float[resampledFrames];
-			resampler.oneshot(waveData, (int)numFrames, resampled, resampledFrames);
-
-			delete[] waveData;
-
-			waveData = resampled;
-
-			NumSamples = resampledFrames;
-			SampleRate = desiredSampleRate;
-
-			//std::ofstream waveFile;
-
-			//waveFile.open("c:\\tmp\\resample.wav", std::ios::trunc | std::ios::binary);
-
-			//waveFile.write((char*)waveData, NumSamples * 4);
-
-			//waveFile.close();
-		}
+		return;
 	}
+
+	if ((channelMode != WaveChannels::All) && (channels > 1))
+	{
+		// Mono in place: frame i is written at i, read from i * channels or later
+
+		for (drwav_uint64 frame = 0; frame < numFrames; frame++)
+		{
+			if (channelMode == WaveChannels::First)
+			{
+				fileData[frame] = fileData[frame * channels];
+			}
+			else
+			{
+				float sum = 0;
+
+				for (unsigned int channel = 0; channel < channels; channel++)
+					sum += fileData[(frame * channels) + channel];
+
+				fileData[frame] = sum / channels;
+			}
+		}
+
+		channels = 1;
+	}
+
+	NumChannels = (size_t)channels;
+
+	if (sampleRate == desiredSampleRate)
+	{
+		// dr_wav's memory goes back through drwav_free, so keep our own copy
+
+		waveData = new float[numFrames * channels];
+		memcpy(waveData, fileData, numFrames * channels * sizeof(float));
+
+		NumSamples = (size_t)numFrames;
+		SampleRate = sampleRate;
+	}
+	else
+	{
+		// The data is interleaved: resample each channel on its own
+
+		r8b::CDSPResampler16IR resampler(sampleRate, desiredSampleRate, (int)numFrames);
+		int resampledFrames = resampler.getMaxOutLen(0);
+
+		float* channelIn = new float[numFrames];
+		float* channelOut = new float[resampledFrames];
+
+		waveData = new float[(size_t)resampledFrames * channels];
+
+		for (unsigned int channel = 0; channel < channels; channel++)
+		{
+			for (drwav_uint64 frame = 0; frame < numFrames; frame++)
+				channelIn[frame] = fileData[(frame * channels) + channel];
+
+			resampler.clear();
+			resampler.oneshot(channelIn, (int)numFrames, channelOut, resampledFrames);
+
+			for (int frame = 0; frame < resampledFrames; frame++)
+				waveData[((size_t)frame * channels) + channel] = channelOut[frame];
+		}
+
+		delete[] channelIn;
+		delete[] channelOut;
+
+		NumSamples = (size_t)resampledFrames;
+		SampleRate = desiredSampleRate;
+	}
+
+	drwav_free(fileData, nullptr);
 };
 
 WaveReader::~WaveReader()
