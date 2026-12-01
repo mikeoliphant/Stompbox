@@ -5,6 +5,7 @@
 #include "architecture.hpp"
 
 #include "PluginProcessor.h"
+#include "PathUtf8.h"
 
 #ifdef __linux__
 #include <cstdlib>
@@ -123,7 +124,7 @@ void PluginProcessor::ScanPresets()
 
     for (const auto& entry : std::filesystem::directory_iterator(presetPath))
     {
-        presets.push_back(entry.path().filename().string());
+        presets.push_back(PathToUtf8(entry.path().filename()));
     }
 }
 
@@ -691,17 +692,17 @@ std::string PluginProcessor::GetNextPreset(std::string afterPreset)
     {
         if (returnNext)
         {
-            return entry.path().filename().string();
+            return PathToUtf8(entry.path().filename());
         }
 
         if (isFirst)
         {
-            first = entry.path().filename().string();
+            first = PathToUtf8(entry.path().filename());
 
             isFirst = false;
         }
 
-        if (entry.path().filename().string() == afterPreset)
+        if (PathToUtf8(entry.path().filename()) == afterPreset)
         {
             returnNext = true;
         }
@@ -717,7 +718,7 @@ std::string PluginProcessor::GetPreviousPreset(std::string beforePreset)
 
     for (const auto& entry : std::filesystem::directory_iterator(presetPath))
     {
-        if (entry.path().filename().string() == beforePreset)
+        if (PathToUtf8(entry.path().filename()) == beforePreset)
         {
             if (!isFirst)
                 return last;
@@ -725,7 +726,7 @@ std::string PluginProcessor::GetPreviousPreset(std::string beforePreset)
 
         isFirst = false;
 
-        last = entry.path().filename().string();
+        last = PathToUtf8(entry.path().filename());
     }
 
     return last;
@@ -1074,7 +1075,7 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                 std::filesystem::path outPath;
                 
                 outPath.assign(presetPath);
-                outPath.append(currentPreset);
+                outPath /= Utf8ToPath(currentPreset);
 
                 std::ofstream outFile(outPath, std::ios::binary);
 
@@ -1099,7 +1100,7 @@ std::string PluginProcessor::HandleCommand(std::string const& line)
                 std::filesystem::path outPath;
 
                 outPath.assign(presetPath);
-                outPath.append(commandWords[1]);
+                outPath /= Utf8ToPath(commandWords[1]);
 
                 if (std::filesystem::exists(outPath))
                     std::filesystem::remove(outPath);
@@ -1381,7 +1382,7 @@ bool PluginProcessor::HandleMidiCommand(int midiCommand, int midiData1, int midi
 
         for (const auto& entry : std::filesystem::directory_iterator(presetPath))
         {
-            std::string preset = entry.path().filename().string();
+            std::string preset = PathToUtf8(entry.path().filename());
 
             if (atoi(preset.substr(0, 2).c_str()) == (midiData1 + 1))
             {
@@ -1467,7 +1468,7 @@ void PluginProcessor::ThreadLoadPreset()
     std::filesystem::path inPath;
 
     inPath.assign(presetPath);
-    inPath.append(loadPreset);
+    inPath /= Utf8ToPath(loadPreset);
 
     // Clear any MIDI CC mappings we have
     ccMapEntries.clear();
@@ -1524,7 +1525,7 @@ void PluginProcessor::SaveSettings()
 
 bool PluginProcessor::LoadCommandsFromFile(std::filesystem::path filePath)
 {
-    std::cout << "Load commands from file :" << filePath << std::endl;
+    std::cout << "Load commands from file :" << PathToUtf8(filePath) << std::endl;
 
     if (!std::filesystem::exists(filePath))
         return false;

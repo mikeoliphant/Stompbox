@@ -96,7 +96,7 @@ namespace StompboxAPI
 
                 if (paramType == EParameterType.File)
                 {
-                    filePath = Marshal.PtrToStringAnsi(NativeApi.GetParameterFilePath(nativeParameter));
+                    filePath = NativeApi.GetString(NativeApi.GetParameterFilePath(nativeParameter));
                     fileExtensions = NativeApi.GetListFromStringVector(NativeApi.GetParameterFileExtensions(nativeParameter)).ToArray();
                 }
 

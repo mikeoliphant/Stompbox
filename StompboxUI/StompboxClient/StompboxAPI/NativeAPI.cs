@@ -49,7 +49,7 @@ namespace StompboxAPI
         public static extern bool IsPresetLoading(IntPtr processor);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        public static extern void HandleCommand(IntPtr processor, [MarshalAs(UnmanagedType.LPStr)] string cmd);
+        public static extern void HandleCommand(IntPtr processor, [MarshalAs(UnmanagedType.LPUTF8Str)] string cmd);
 
         [DllImport(STOMPBOX_LIB_NAME)]
         [return: MarshalAs(UnmanagedType.I1)]
@@ -70,14 +70,14 @@ namespace StompboxAPI
         public static extern IntPtr GetAllPlugins(IntPtr processor);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        [return: MarshalAs(UnmanagedType.LPStr)]
+        [return: MarshalAs(UnmanagedType.LPUTF8Str)]
         public static extern string GetGlobalChain(IntPtr processor);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        public static extern IntPtr GetPluginSlot(IntPtr processor, [MarshalAs(UnmanagedType.LPStr)] string slotName);
+        public static extern IntPtr GetPluginSlot(IntPtr processor, [MarshalAs(UnmanagedType.LPUTF8Str)] string slotName);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        public static extern void SetPluginSlot(IntPtr processor, [MarshalAs(UnmanagedType.LPStr)] string slotName, [MarshalAs(UnmanagedType.LPStr)] string pluginID);
+        public static extern void SetPluginSlot(IntPtr processor, [MarshalAs(UnmanagedType.LPUTF8Str)] string slotName, [MarshalAs(UnmanagedType.LPUTF8Str)] string pluginID);
 
         [DllImport(STOMPBOX_LIB_NAME)]
         public static extern uint GetPluginVectorSize(IntPtr plugVec);
@@ -86,10 +86,10 @@ namespace StompboxAPI
         public static extern IntPtr GetPluginVectorValue(IntPtr plugVec, uint index);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        public static extern IntPtr GetChainPlugins(IntPtr processor, [MarshalAs(UnmanagedType.LPStr)] string chainName);
+        public static extern IntPtr GetChainPlugins(IntPtr processor, [MarshalAs(UnmanagedType.LPUTF8Str)] string chainName);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        public static extern IntPtr CreatePlugin(IntPtr processor, [MarshalAs(UnmanagedType.LPStr)] string id);
+        public static extern IntPtr CreatePlugin(IntPtr processor, [MarshalAs(UnmanagedType.LPUTF8Str)] string id);
 
         [DllImport(STOMPBOX_LIB_NAME)]
         public static extern IntPtr GetPresets(IntPtr processor);
@@ -98,14 +98,14 @@ namespace StompboxAPI
         public static extern IntPtr GetCurrentPreset(IntPtr processor);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        public static extern void LoadPreset(IntPtr processor, [MarshalAs(UnmanagedType.LPStr)] string presetName);
+        public static extern void LoadPreset(IntPtr processor, [MarshalAs(UnmanagedType.LPUTF8Str)] string presetName);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        [return: MarshalAs(UnmanagedType.LPStr)]
+        [return: MarshalAs(UnmanagedType.LPUTF8Str)]
         public static extern string DumpSettings(IntPtr processor);
 
         [DllImport(STOMPBOX_LIB_NAME)]
-        [return: MarshalAs(UnmanagedType.LPStr)]
+        [return: MarshalAs(UnmanagedType.LPUTF8Str)]
         public static extern string DumpProgram(IntPtr processor);
 
         [DllImport(STOMPBOX_LIB_NAME)]
@@ -225,10 +225,10 @@ namespace StompboxAPI
             return list;
         }
 
-        // A string the engine keeps (a name, a description): empty for none
+        // A string the engine keeps (a name, a description; UTF-8, as all the engine's strings): empty for none
         public static string GetString(IntPtr str)
         {
-            return Marshal.PtrToStringAnsi(str) ?? "";
+            return Marshal.PtrToStringUTF8(str) ?? "";
         }
     }
 }

@@ -4,6 +4,7 @@
 #include <string.h>
 #include <string>
 #include <fstream>
+#include <filesystem>
 #include <stdint.h>
 
 typedef struct WAVE_HEADER
@@ -33,7 +34,7 @@ enum class WaveChannels
 class WaveReader
 {
 public:
-	WaveReader(const std::string filename, uint32_t desiredSampleRate, WaveChannels channelMode = WaveChannels::All);
+	WaveReader(const std::filesystem::path& path, uint32_t desiredSampleRate, WaveChannels channelMode = WaveChannels::All);
 	~WaveReader();
 
 	float* GetWaveData()
@@ -58,7 +59,7 @@ public:
 	float GetRecordSeconds();
 	void ResetRecording();
 	void AddSamples(float* samples, size_t numSamples);
-	void WriteToFile(std::string filename);
+	void WriteToFile(const std::filesystem::path& path);
 
 private:
 	int sampleRate;

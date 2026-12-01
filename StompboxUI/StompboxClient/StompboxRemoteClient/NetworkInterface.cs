@@ -101,9 +101,9 @@ namespace StompboxAPI
 
             try
             {
-                Byte[] byteData = System.Text.Encoding.ASCII.GetBytes(data);
+                Byte[] byteData = System.Text.Encoding.UTF8.GetBytes(data);
 
-                stream.Write(byteData, 0, data.Length);
+                stream.Write(byteData, 0, byteData.Length);
             }
             catch
             {

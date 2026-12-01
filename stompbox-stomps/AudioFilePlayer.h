@@ -19,7 +19,7 @@ struct PlayerFile
 	float* RecordBuffer;
 
 	PlayerFile(const std::filesystem::path& path, uint32_t sampleRate) :
-		Reader(path.string(), sampleRate, WaveChannels::Average),
+		Reader(path, sampleRate, WaveChannels::Average),
 		RecordBuffer(new float[Reader.NumSamples]())
 	{
 	}

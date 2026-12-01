@@ -49,9 +49,9 @@ protected:
 		if (sampleRate == 0)
 			return nullptr;
 
-		std::cout << "Loading IR from: " << loadPath << std::endl;
+		std::cout << "Loading IR from: " << PathToUtf8(loadPath) << std::endl;
 			
-		WaveReader* waveReader = new WaveReader(loadPath.string(), (int)sampleRate, WaveChannels::First);
+		WaveReader* waveReader = new WaveReader(loadPath, (int)sampleRate, WaveChannels::First);
 
 		float* waveData = waveReader->GetWaveData();
 

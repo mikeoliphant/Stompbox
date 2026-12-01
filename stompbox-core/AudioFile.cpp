@@ -5,7 +5,7 @@
 #include "dr_wav.h"
 #include "CDSPResampler.h"
 
-WaveReader::WaveReader(const std::string filename, const uint32_t desiredSampleRate, const WaveChannels channelMode)
+WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desiredSampleRate, const WaveChannels channelMode)
 {
 	memset(&waveHeader, 0, sizeof(waveHeader));
 
@@ -13,7 +13,12 @@ WaveReader::WaveReader(const std::string filename, const uint32_t desiredSampleR
 	unsigned int sampleRate;
 	drwav_uint64 numFrames;
 
-	float* fileData = drwav_open_file_and_read_pcm_frames_f32(filename.c_str(), &channels, &sampleRate, &numFrames, nullptr);
+#if _WIN32
+	// The wide name: a narrow one is in the ANSI code page
+	float* fileData = drwav_open_file_and_read_pcm_frames_f32_w(path.c_str(), &channels, &sampleRate, &numFrames, nullptr);
+#else
+	float* fileData = drwav_open_file_and_read_pcm_frames_f32(path.c_str(), &channels, &sampleRate, &numFrames, nullptr);
+#endif
 
 	if ((fileData == nullptr) || (numFrames == 0) || (channels == 0))
 	{
@@ -162,7 +167,7 @@ void WaveWriter::AddSamples(float* samples, size_t numSamples)
 	recordPos = pos;
 };
 
-void WaveWriter::WriteToFile(std::string filename)
+void WaveWriter::WriteToFile(const std::filesystem::path& path)
 {
 	WaveHeader waveHeader;
 
@@ -194,7 +199,7 @@ void WaveWriter::WriteToFile(std::string filename)
 
 	std::ofstream waveFile;
 
-	waveFile.open(filename, std::ios::trunc | std::ios::binary);
+	waveFile.open(path, std::ios::trunc | std::ios::binary);
 
 	waveFile.write((char*)&waveHeader, sizeof(waveHeader));
 

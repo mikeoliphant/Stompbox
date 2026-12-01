@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 
 #include "StompBox.h"
+#include "PathUtf8.h"
 
 // The files of one folder under the data path, of the given extensions. One per folder, shared by every plugin using
 // it (PluginFactory::GetFileType); PluginFactory::RescanFiles updates it.
@@ -39,13 +40,11 @@ public:
 		if (!std::filesystem::exists(folderPath))
 			std::filesystem::create_directory(folderPath);
 
-		struct stat fstat;
-
-		if (stat(folderPath.string().c_str(), &fstat) == 0)
+		if (std::filesystem::is_directory(folderPath))
 		{
 			for (const auto& entry : std::filesystem::directory_iterator(folderPath))
 			{
-				auto extension = entry.path().extension().string();
+				auto extension = PathToUtf8(entry.path().extension());
 
 				std::transform(extension.begin(), extension.end(), extension.begin(),
 					[](unsigned char c) { return std::tolower(c); });
@@ -68,7 +67,7 @@ public:
 		{
 			auto filename = entry.filename().replace_extension();
 
-			fileNames.push_back(filename.string());
+			fileNames.push_back(PathToUtf8(filename));
 		}
 	}
 

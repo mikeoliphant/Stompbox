@@ -118,7 +118,7 @@ namespace Stompbox
 
             try
             {
-                data = System.Text.Encoding.ASCII.GetBytes(StompboxClient.GetProgramState());
+                data = System.Text.Encoding.UTF8.GetBytes(StompboxClient.GetProgramState());
             }
             catch (Exception ex)
             {
@@ -132,7 +132,7 @@ namespace Stompbox
 
         public override void RestoreState(byte[] stateData)
         {
-            String programString = System.Text.Encoding.ASCII.GetString(stateData);
+            String programString = System.Text.Encoding.UTF8.GetString(stateData);
 
             string[] commands = programString.Split(lineSeparator, 0);
 

@@ -45,7 +45,7 @@ void AudioFileRecorder::SaveRecording()
 	char filename[80];
 	strftime(filename, 80, "%Y-%m-%d-%H%M%S.wav", &now);
 
-	waveWriter->WriteToFile((savePath / filename).string());
+	waveWriter->WriteToFile(savePath / filename);
 	waveWriter->ResetRecording();
 
 	recordSeconds = 0;

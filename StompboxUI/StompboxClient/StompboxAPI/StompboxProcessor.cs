@@ -59,7 +59,7 @@ namespace StompboxAPI
         // Null for an empty slot
         public string? GetPluginSlot(string slotName)
         {
-            return Marshal.PtrToStringAnsi(NativeApi.GetPluginSlot(nativeProcessor, slotName));
+            return Marshal.PtrToStringUTF8(NativeApi.GetPluginSlot(nativeProcessor, slotName));
         }
 
         public void SetPluginSlot(string slotName, string pluginID)
@@ -84,7 +84,7 @@ namespace StompboxAPI
             if (preset == IntPtr.Zero)
                 return null;
 
-            return Marshal.PtrToStringAnsi(preset);
+            return Marshal.PtrToStringUTF8(preset);
         }
 
         public void LoadPreset(string presetName)
