@@ -607,9 +607,9 @@ namespace Stompbox
         protected UIElement CreateFileControl(PluginParameter parameter)
         {
             // Only where the engine's folders are on this computer
-            bool showImport = !StompboxClient.Instance.InClientMode;
+            bool showFileMenu = !StompboxClient.Instance.InClientMode;
 
-            FileInterface fileInterface = new FileInterface(parameter, showImport)
+            FileInterface fileInterface = new FileInterface(parameter, showFileMenu)
             {
                 HorizontalAlignment = EHorizontalAlignment.Stretch,
                 VerticalAlignment = EVerticalAlignment.Top
@@ -1411,8 +1411,9 @@ namespace Stompbox
     }
 
     /// <summary>
-    /// A file parameter: a drop-down of its files, and, where the files are on this computer, a button importing a
-    /// file: copied into the parameter's folder, which the engine then scans again, and selected.
+    /// A file parameter: a drop-down of its files, and, where the files are on this computer, a button with a menu:
+    /// import a file (copied into the parameter's folder, then selected), open the folder, delete the selected file.
+    /// After an import or delete the engine scans the folder again.
     /// </summary>
     public class FileInterface : HorizontalStack
     {
@@ -1423,8 +1424,9 @@ namespace Stompbox
 
         PluginParameter parameter;
         DropDown<int> dropDown;
+        ImageButton? menuButton;
 
-        public FileInterface(PluginParameter parameter, bool showImport)
+        public FileInterface(PluginParameter parameter, bool showFileMenu)
         {
             this.parameter = parameter;
 
@@ -1448,19 +1450,103 @@ namespace Stompbox
 
             Children.Add(dropDown);
 
-            if (showImport && !string.IsNullOrEmpty(parameter.FilePath))
+            if (showFileMenu && !string.IsNullOrEmpty(parameter.FilePath))
             {
-                Children.Add(new ImageButton("FileOpen")
+                menuButton = new ImageButton("FileOpen")
                 {
                     VerticalAlignment = EVerticalAlignment.Stretch,
-                    ClickAction = Import
-                });
+                    ClickAction = ShowFileMenu
+                };
+
+                Children.Add(menuButton);
             }
         }
 
         public void SetSelectedIndex(int index)
         {
             dropDown.SelectIndex(index);
+        }
+
+        // Built when shown: Delete only with a file selected
+        void ShowFileMenu()
+        {
+            List<MenuItem> items = new List<MenuItem>
+            {
+                new ContextMenuItem { Text = "Import File...", AfterCloseAction = Import },
+                new ContextMenuItem
+                {
+                    Text = "Open Folder",
+                    AfterCloseAction = delegate
+                    {
+                        try
+                        {
+                            OpenFolder(Path.Combine(StompboxClient.Instance.PluginPath, parameter.FilePath!));
+                        }
+                        catch { }
+                    }
+                }
+            };
+
+            if (GetSelectedName() != null)
+            {
+                items.Add(new ContextMenuItem { Text = "Delete current " + parameter.Name + "...", AfterCloseAction = ConfirmDelete });
+            }
+
+            Layout.Current.ShowPopup(new Menu(items), menuButton!.ContentBounds.Center);
+        }
+
+        string? GetSelectedName()
+        {
+            int index = (int)parameter.Value;
+            string[] names = parameter.EnumValues ?? [];
+
+            return ((index >= 0) && (index < names.Length)) ? names[index] : null;
+        }
+
+        void ConfirmDelete()
+        {
+            string? name = GetSelectedName();
+
+            if (name == null)
+                return;
+
+            Layout.Current.ShowConfirmationPopup("Delete \"" + name + "\" from " + parameter.FilePath + "?", delegate
+            {
+                Delete(name);
+            }, defaultToNo: true);
+        }
+
+        void Delete(string name)
+        {
+            string folder = parameter.FilePath!;
+            string[] extensions = parameter.FileExtensions ?? [];
+
+            // The list has names without extensions: the file of the folder's with that name and one of the extensions
+            string? path = Directory.EnumerateFiles(Path.Combine(StompboxClient.Instance.PluginPath, folder))
+                .Where(file => (Path.GetFileNameWithoutExtension(file) == name) && extensions.Contains(Path.GetExtension(file).ToLowerInvariant()))
+                .Order(StringComparer.Ordinal)
+                .FirstOrDefault();
+
+            if (path == null)
+            {
+                ShowError("\"" + name + "\" is no longer in " + folder + ".");
+            }
+            else
+            {
+                try
+                {
+                    File.Delete(path);
+                }
+                catch (Exception ex)
+                {
+                    ShowError("Could not delete \"" + name + "\": " + ex.Message);
+
+                    return;
+                }
+            }
+
+            // Parameters with the file selected go to none
+            StompboxClient.Instance.RescanFiles(folder);
         }
 
         void Import()
@@ -1519,6 +1605,43 @@ namespace Stompbox
         static void ShowError(string message)
         {
             Layout.Current.ShowContinuePopup(new TextBlock(message) { Margin = new LayoutPadding(9) });
+        }
+
+        static void OpenFolder(string folder)
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                System.Diagnostics.Process.Start("explorer.exe", folder);
+
+                return;
+            }
+
+            if (IsWsl())
+            {
+                // Windows Explorer, started in the folder: WSL hands it the folder as a \\wsl.localhost path
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", ".")
+                {
+                    WorkingDirectory = folder
+                });
+
+                return;
+            }
+
+            try
+            {
+                System.Diagnostics.Process.Start("xdg-open", folder);
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // No xdg-utils: GLib's opener, there on GNOME and most GTK desktops
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("gio") { ArgumentList = { "open", folder } });
+            }
+        }
+
+        // WSL has no file manager of its own, but runs Windows programs
+        static bool IsWsl()
+        {
+            return OperatingSystem.IsLinux() && (Environment.GetEnvironmentVariable("WSL_DISTRO_NAME") != null || File.Exists("/proc/sys/fs/binfmt_misc/WSLInterop"));
         }
     }
 
