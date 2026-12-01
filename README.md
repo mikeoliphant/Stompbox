@@ -10,6 +10,7 @@ This is what the VST and Windows/Linux remote interface looks like:
 
 <img width="1213" height="659" alt="Stompbox" src="https://github.com/user-attachments/assets/210ccb9f-a21a-47b5-8717-7de77fa31be1" />
 
+
 This is what it looks like running as an Android remote:
 
 ![StompboxAndroid](https://github.com/mikeoliphant/StompboxUI/assets/6710799/3189e769-a28c-4e3b-8629-6846fb32de6c)
