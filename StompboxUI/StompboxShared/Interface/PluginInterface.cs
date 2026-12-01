@@ -1736,7 +1736,10 @@ namespace Stompbox
             pointer.Rotation = MathUtil.ToRadians(angle);
         }
 
-        float touchStartValue;
+        // A drag moves the value from an anchor: re-anchored when fine adjustment (Shift or Ctrl) starts or stops
+        float anchorValue;
+        float anchorY;
+        bool anchorFine;
 
         public override bool HandleTouch(in Touch touch)
         {
@@ -1744,7 +1747,10 @@ namespace Stompbox
             {
                 case ETouchState.Pressed:
                     CaptureTouch(touch);
-                    touchStartValue = currentValue;
+
+                    anchorValue = currentValue;
+                    anchorY = touch.Position.Y;
+                    anchorFine = ControlInput.IsFine;
 
                     UpdateRing();
                     break;
@@ -1752,11 +1758,24 @@ namespace Stompbox
                 case ETouchState.Held:
                     if (HaveTouchCapture)
                     {
-                        float delta = TouchCaptureStartPosition.Y - touch.Position.Y;
+                        bool fine = ControlInput.IsFine;
+
+                        // Fine pressed or released mid-drag: go on from here at the new speed
+                        if (fine != anchorFine)
+                        {
+                            anchorValue = currentValue;
+                            anchorY = touch.Position.Y;
+                            anchorFine = fine;
+                        }
+
+                        float delta = anchorY - touch.Position.Y;
+
+                        if (fine)
+                            delta *= ControlInput.FineScale;
 
                         float range = MaxValue - MinValue;
 
-                        float newValue = touchStartValue + ((delta * range) / DragRange);
+                        float newValue = anchorValue + ((delta * range) / DragRange);
 
                         newValue = MathUtil.Clamp(newValue, MinValue, MaxValue);
 
@@ -1785,6 +1804,44 @@ namespace Stompbox
             }
 
             return true;
+        }
+
+        public override bool HandleMouseWheel(int delta)
+        {
+            if (!HaveTouchCapture)
+                Step(delta);
+
+            return true;
+        }
+
+        // The arrow keys while hovered, as wheel notches
+        public override bool HandleMouseOverInput(InputManager inputManager)
+        {
+            int notches = ControlInput.KeyNotches(inputManager);
+
+            if (notches == 0)
+                return false;
+
+            if (!HaveTouchCapture)
+                Step(notches * 120);
+
+            return true;
+        }
+
+        // A wheel or key change: as UILayout's controls (ControlInput: a notch is 2%, Shift for fine)
+        void Step(int delta)
+        {
+            float range = MaxValue - MinValue;
+
+            float newValue = MinValue + (range * (float)ControlInput.WheelValue((currentValue - MinValue) / range, delta));
+
+            if (newValue == currentValue)
+                return;
+
+            SetValue(newValue);
+
+            if (ValueChangedAction != null)
+                ValueChangedAction(newValue);
         }
     }
 
