@@ -153,33 +153,37 @@ namespace Stompbox
 
             vStack.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: true, PluginPicker)
             {
-                HorizontalAlignment = EHorizontalAlignment.Center,
-                DesiredHeight = plugHeight,
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                Margin = new LayoutPadding(4, 0),
+                PluginHeight = plugHeight,
                 PluginClickAction = PluginClicked
             });
 
             vStack.Children.Add(fxLoopDisplay = new PluginChainDisplay("FxLoop", miniMode: true, PluginPicker)
             {
-                HorizontalAlignment = EHorizontalAlignment.Center,
-                DesiredHeight = plugHeight,
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                Margin = new LayoutPadding(4, 0),
+                PluginHeight = plugHeight,
                 PluginClickAction = PluginClicked
             });
 
             vStack.Children.Add(outputChainDisplay = new PluginChainDisplay("Output", miniMode: true, PluginPicker)
             {
-                HorizontalAlignment = EHorizontalAlignment.Center,
-                DesiredHeight = plugHeight,
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                Margin = new LayoutPadding(4, 0),
+                PluginHeight = plugHeight,
                 PluginClickAction = PluginClicked
             });
 
-            selectedPluginDock = new Dock();
+            // The selected plugin at the bottom of the room the chains leave, so the room is between them
+            selectedPluginDock = new Dock { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
             vStack.Children.Add(selectedPluginDock);
 
             selectedPluginWrapper = new UIElementWrapper
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
-                VerticalAlignment = EVerticalAlignment.Center,
-                DesiredHeight = 267
+                VerticalAlignment = EVerticalAlignment.Bottom,
+                Margin = new LayoutPadding(0, 0, 0, 32)
             };
             selectedPluginDock.Children.Add(selectedPluginWrapper);
 

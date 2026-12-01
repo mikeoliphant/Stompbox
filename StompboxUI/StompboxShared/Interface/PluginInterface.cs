@@ -21,9 +21,23 @@ namespace Stompbox
         TextButton addPluginButton;
         bool miniMode;
 
-        // The plugins and the add button: what a drag over the chain outlines
+        // The plugins and the add button
         HorizontalStack chainStack;
         ChainDropHandler dropHandler;
+
+        // What a drag over the chain outlines: the plugins and the add button, or a mini chain's whole row (the room
+        // left of it takes drops too)
+        UIElement dropArea;
+
+        // The chain's row (its label, if any, is over it)
+        HorizontalStack mainHStack;
+
+        /// <summary>The height of the chain's row of plugins (its label not included); 0 for its content's.</summary>
+        public float PluginHeight
+        {
+            get { return mainHStack.DesiredHeight; }
+            set { mainHStack.DesiredHeight = value; }
+        }
 
         public PluginChainDisplay(string name, bool miniMode, PluginPicker pluginPicker)
         {
@@ -33,17 +47,48 @@ namespace Stompbox
 
             VerticalAlignment = EVerticalAlignment.Top;
 
-            HorizontalStack mainHStack = new HorizontalStack() { VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 4 };
-            Children.Add(mainHStack);
+            mainHStack = new HorizontalStack() { VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 4 };
 
             if (!miniMode)
             {
+                Children.Add(mainHStack);
+
+                // The chain's heading, beside it
                 if (Layout.Current.GetImage(name + "Chain") != null)
                     mainHStack.Children.Add(new ShadowedImage(name + "Chain") { VerticalAlignment = EVerticalAlignment.Center });
+            }
+            else
+            {
+                // The chain's name over its right end (the add button)
+                VerticalStack labeledStack = new VerticalStack() { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+                Children.Add(labeledStack);
+
+                labeledStack.Children.Add(new TextBlock(name)
+                {
+                    HorizontalAlignment = EHorizontalAlignment.Right,
+                    TextColor = Layout.Current.Theme.Text
+                });
+
+                // The chain at the right, the room left of it taking drops (at the start: its first plugin is the nearest)
+                HorizontalStack rowStack = new HorizontalStack() { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Stretch };
+                labeledStack.Children.Add(rowStack);
+
+                rowStack.Children.Add(new UIElement
+                {
+                    HorizontalAlignment = EHorizontalAlignment.Stretch,
+                    VerticalAlignment = EVerticalAlignment.Stretch,
+                    DragDropHandler = new ChainSpaceDropHandler(this)
+                });
+
+                rowStack.Children.Add(mainHStack);
+
+                dropArea = rowStack;
             }
 
             chainStack = new HorizontalStack() { VerticalAlignment = EVerticalAlignment.Stretch, ChildSpacing = 4 };
             mainHStack.Children.Add(chainStack);
+
+            dropArea ??= chainStack;
 
             pluginStack = new HorizontalStack() { ChildSpacing = 0, VerticalAlignment = EVerticalAlignment.Stretch };
             chainStack.Children.Add(pluginStack);
@@ -56,21 +101,25 @@ namespace Stompbox
 
             dropHandler.DragCompleteAction = delegate (object dropObject)
             {
-                PluginDropped(dropObject as PluginInterface);
+                PluginDropped(dropObject as PluginInterfaceBase);
             };
 
-            chainStack.Children.Add(addPluginButton = new TextButton("Add\n" + name)
+            // Labelled by the chain's heading or name
+            chainStack.Children.Add(addPluginButton = new TextButton("+")
             {
-                DesiredHeight = PluginInterface.DefaultHeight,
                 VerticalAlignment = EVerticalAlignment.Stretch,
                 ClickAction = AddPlugin
             });
+
+            // As tall as a full plugin (a mini chain's is as tall as its row)
+            if (!miniMode)
+                addPluginButton.DesiredHeight = PluginInterface.DefaultHeight;
 
             // A plugin dropped on the add button goes at the end of the chain
             addPluginButton.DragDropHandler = new ChainEndDropHandler(this, addPluginButton);
         }
 
-        // Takes plugins dropped on the chain's plugins; the drop cue outlines the add button too
+        // Takes plugins dropped on the chain's plugins; the drop cue outlines the add button too (a mini chain's whole row)
         class ChainDropHandler : ListUIDragDropHandler
         {
             PluginChainDisplay chain;
@@ -82,16 +131,34 @@ namespace Stompbox
 
             public override RectF GetDropCueOutline()
             {
-                return chain.chainStack.LayoutBounds;
+                return chain.dropArea.LayoutBounds;
             }
         }
 
-        // A plugin was moved into this chain (or within it): the chain it came from and this one are sent again
-        void PluginDropped(PluginInterface dropInterface)
+        // Takes plugins dropped in the room left of a mini chain as drops on its plugins: the list is the target, and a
+        // drop left of its first plugin goes at the start
+        class ChainSpaceDropHandler : DragDropHandler
+        {
+            PluginChainDisplay chain;
+
+            public ChainSpaceDropHandler(PluginChainDisplay chain)
+            {
+                this.chain = chain;
+            }
+
+            public override UIElement AcceptsDrop(UIElement dragElement, object dropObject, in Touch touch)
+            {
+                return chain.dropHandler.AcceptsDrop(dragElement, dropObject, touch);
+            }
+        }
+
+        // A plugin (full, or mini on mobile) was moved into this chain (or within it): the chain it came from and this
+        // one are sent again
+        void PluginDropped(PluginInterfaceBase dropInterface)
         {
             if (dropInterface.ChainDisplay != this)
             {
-                dropInterface.ChainDisplay.UpdateChain();
+                dropInterface.ChainDisplay?.UpdateChain();
 
                 dropInterface.ChainDisplay = this;
             }
@@ -100,7 +167,7 @@ namespace Stompbox
         }
 
         /// <summary>Moves a plugin dragged from a chain to the end of this one.</summary>
-        public void DropAtEnd(UIElement dragElement, PluginInterface dropInterface)
+        public void DropAtEnd(UIElement dragElement, PluginInterfaceBase dropInterface)
         {
             (dragElement as ListUIElement)?.Children.Remove(dropInterface);
 
@@ -125,12 +192,12 @@ namespace Stompbox
 
             public override UIElement AcceptsDrop(UIElement dragElement, object dropObject, in Touch touch)
             {
-                return (dropObject is PluginInterface) ? button : null;
+                return (dropObject is PluginInterfaceBase) ? button : null;
             }
 
             public override bool HandleDrop(UIElement dragElement, object dropObject, in Touch touch)
             {
-                chain.DropAtEnd(dragElement, dropObject as PluginInterface);
+                chain.DropAtEnd(dragElement, dropObject as PluginInterfaceBase);
 
                 return true;
             }
@@ -182,7 +249,7 @@ namespace Stompbox
             }
             else
             {
-                pluginInterface = new MiniPluginInterface(newPlugin);
+                pluginInterface = new MiniPluginInterface(newPlugin) { ChainDisplay = this };
             }
 
             // A chain's plugins can be moved and swapped
@@ -265,6 +332,9 @@ namespace Stompbox
 
         public IAudioPlugin Plugin { get; private set; }
         public Action ClickAction { get; set; }
+
+        /// <summary>The chain it's shown in (none for a slot's plugin or the picker's); kept as it's moved between chains.</summary>
+        public virtual PluginChainDisplay ChainDisplay { get; set; }
         public bool ShowOutputParameters { get; set; } = true;
 
         /// <summary>Shows a ring on the box's edge while the mouse is over the plugin (a list to pick from).</summary>
@@ -793,7 +863,13 @@ namespace Stompbox
         public UIColor DefaultBackgroundColor { get; private set; }
         public float MinWidth { get; set; } = 142;
         public MiniPluginInterface MiniPlugin { get; set; }
-        public PluginChainDisplay ChainDisplay { get; set; }
+
+        /// <summary>The chain it's in: for a mini plugin's full interface (mobile), the mini plugin's, which follows it.</summary>
+        public override PluginChainDisplay ChainDisplay
+        {
+            get { return MiniPlugin?.ChainDisplay ?? base.ChainDisplay; }
+            set { base.ChainDisplay = value; }
+        }
 
         /// <summary>The interface's plugin picker, for "Swap Plugin" (which does nothing without one).</summary>
         public PluginPicker PluginPicker { get; set; }

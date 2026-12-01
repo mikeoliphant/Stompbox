@@ -5,8 +5,8 @@ using UILayout;
 namespace Stompbox
 {
     /// <summary>
-    /// The plugins to choose from, in a popup: a section per category (a header over its plugins in a row), the
-    /// sections across in rows; the plugin under the mouse highlighted (a ring on its box). For a chain's add button, every category, the
+    /// The plugins to choose from, in a popup: a section per category (a header over its plugins in a row, or more
+    /// rows when they don't fit the window's width), the sections across in rows; the plugin under the mouse highlighted (a ring on its box). For a chain's add button, every category, the
     /// chain's own first (<see cref="ChainCategoryOrder"/>); for "Swap Plugin", the plugin's own category, with a
     /// button for all the others. Closes when a plugin is chosen or on a click outside it.
     ///
@@ -228,6 +228,9 @@ namespace Stompbox
 
             foreach (PluginSection section in ordered)
             {
+                // Its tiles in as many rows as it takes to fit (a narrow window: a phone)
+                section.Wrap(maxWidth);
+
                 float width = section.TilesWidth;
 
                 if ((rowIndex < 0) || ((rowWidth + SectionSpacing + width) > maxWidth))
@@ -253,15 +256,21 @@ namespace Stompbox
                 rowStack.Children.Add(allPluginsButton);
         }
 
-        /// <summary>A category's header over its plugins, in a row.</summary>
+        /// <summary>A category's header over its plugins, in rows (one, unless they don't fit: <see cref="Wrap"/>).</summary>
         class PluginSection : VerticalStack
         {
             public string Category { get; private set; }
 
-            /// <summary>The width of its plugins' row (each tile as wide as its content: its name, its controls).</summary>
+            /// <summary>The width of its widest row of plugins (each tile as wide as its content: its name, its controls).</summary>
             public float TilesWidth { get; private set; }
 
-            HorizontalStack tileStack;
+            VerticalStack tileRowStack;
+
+            // Rows of tiles, reused each time it's wrapped (made as more are needed)
+            List<HorizontalStack> tileRows = new List<HorizontalStack>();
+
+            List<MiniPluginInterface> tiles = new List<MiniPluginInterface>();
+            List<float> tileWidths = new List<float>();
 
             public PluginSection(string category)
             {
@@ -274,8 +283,8 @@ namespace Stompbox
                     TextColor = Layout.Current.Theme.Text
                 });
 
-                tileStack = new HorizontalStack { ChildSpacing = TileSpacing };
-                Children.Add(tileStack);
+                tileRowStack = new VerticalStack { ChildSpacing = TileSpacing };
+                Children.Add(tileRowStack);
             }
 
             public void AddPlugin(IAudioPlugin plugin, Action clickAction)
@@ -286,11 +295,54 @@ namespace Stompbox
                     ClickAction = clickAction
                 };
 
-                tileStack.Children.Add(tile);
-
                 tile.GetSize(out float tileWidth, out _);
 
-                TilesWidth += (tileStack.Children.Count > 1) ? (TileSpacing + tileWidth) : tileWidth;
+                tiles.Add(tile);
+                tileWidths.Add(tileWidth);
+            }
+
+            /// <summary>
+            /// Puts its tiles in rows, across, to a new row when the next wouldn't fit the width (a row has at least
+            /// one); <see cref="TilesWidth"/> is then the widest row's.
+            /// </summary>
+            public void Wrap(float maxWidth)
+            {
+                foreach (HorizontalStack row in tileRows)
+                {
+                    row.Children.Clear();
+                }
+
+                tileRowStack.Children.Clear();
+
+                TilesWidth = 0;
+
+                float rowWidth = 0;
+                int rowIndex = -1;
+
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    float width = tileWidths[i];
+
+                    if ((rowIndex < 0) || ((rowWidth + TileSpacing + width) > maxWidth))
+                    {
+                        rowIndex++;
+
+                        if (rowIndex == tileRows.Count)
+                            tileRows.Add(new HorizontalStack { ChildSpacing = TileSpacing });
+
+                        tileRowStack.Children.Add(tileRows[rowIndex]);
+
+                        rowWidth = width;
+                    }
+                    else
+                    {
+                        rowWidth += TileSpacing + width;
+                    }
+
+                    tileRows[rowIndex].Children.Add(tiles[i]);
+
+                    TilesWidth = Math.Max(TilesWidth, rowWidth);
+                }
             }
 
             /// <summary>The height of its tallest tile, as its content makes it.</summary>
@@ -298,7 +350,7 @@ namespace Stompbox
             {
                 float height = 0;
 
-                foreach (UIElement tile in tileStack.Children)
+                foreach (MiniPluginInterface tile in tiles)
                 {
                     tile.GetSize(out _, out float tileHeight);
 
@@ -311,8 +363,8 @@ namespace Stompbox
             /// <summary>Makes every tile at least the height (the tallest tile's of all sections).</summary>
             public void SetTileHeight(float height)
             {
-                foreach (UIElement tile in tileStack.Children)
-                    ((MiniPluginInterface)tile).MinHeight = height;
+                foreach (MiniPluginInterface tile in tiles)
+                    tile.MinHeight = height;
             }
         }
 
