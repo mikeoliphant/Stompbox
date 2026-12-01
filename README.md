@@ -121,13 +121,13 @@ You can open the StompboxUI solution in Visual Studio or Visual Studio Code and 
 You can quickly build and run the standalone host by doing:
 
 ```bash
-dotnet run -c Release --project .\StompboxHost
+dotnet run -c Release --project ./StompboxHost
 ```
 
 or the remote app with:
 
 ```bash
-dotnet run -c Release --project .\StompboxRemote
+dotnet run -c Release --project ./StompboxRemote
 ```
 
 
