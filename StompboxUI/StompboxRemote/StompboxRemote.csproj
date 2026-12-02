@@ -35,7 +35,9 @@
     <ImageSheetIncludeReferences>true</ImageSheetIncludeReferences>
   </PropertyGroup>
   <ItemGroup>
-    <ImageSetProject Include="..\StompboxImages\StompboxImages.csproj" />
+    <!-- A project reference, as NuGet needs to see it to restore it (ImageSetProject is only seen once the package is) -->
+    <ProjectReference Include="..\StompboxImages\StompboxImages.csproj" ReferenceOutputAssembly="false" Private="false"
+      OutputItemType="ImageSetAssembly" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
   </ItemGroup>
   <Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
   <Import Project="..\StompboxMonoGame\StompboxMonoGame.projitems" Label="Shared" />
