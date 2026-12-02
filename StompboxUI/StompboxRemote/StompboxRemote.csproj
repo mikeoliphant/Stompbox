@@ -19,7 +19,13 @@
     <ApplicationIcon>..\StompboxImages\Icon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.MonoGame\UILayout.MonoGame.csproj" />
+    <PackageReference Include="UILayout.MonoGame" Version="$(UILayoutVersion)" />
+    <PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />
+    <!-- AppPublish.targets only (from its build/; StandaloneHost isn't used): a publish puts only the executable in
+         the publish folder, everything else in lib, as StompboxHost's -->
+    <PackageReference Include="AudioPlugSharpStandalone" Version="$(AudioPlugSharpVersion)" IncludeAssets="build" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\StompboxClient\StompboxRemoteClient\StompboxRemoteClient.csproj" />
   </ItemGroup>
 
@@ -31,11 +37,6 @@
   <ItemGroup>
     <ImageSetProject Include="..\StompboxImages\StompboxImages.csproj" />
   </ItemGroup>
-  <Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.ImageSheetProcessor\ImageSheets.targets" />
-
   <Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
   <Import Project="..\StompboxMonoGame\StompboxMonoGame.projitems" Label="Shared" />
-
-  <!-- A publish puts only the executable in the publish folder, everything else in lib (as StompboxHost's) -->
-  <Import Project="..\..\Dependencies\AudioPlugSharp\AudioPlugSharpStandalone\build\AppPublish.targets" />
 </Project>

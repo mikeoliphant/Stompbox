@@ -6,16 +6,17 @@
 	-->
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
+		<ImageSetLibrary>true</ImageSetLibrary>
 	</PropertyGroup>
 
 	<ItemGroup>
 		<EmbeddedResource Include="SrcTextures\*.svg" LogicalName="%(Filename)%(Extension)" />
 	</ItemGroup>
 
-	<!-- The processor loads this DLL with its own copy of the ImageSet types -->
+	<!-- Compiled against the processor and SkiaSharp (ImageSetLibrary); the processor loads this DLL with its own copy
+	     of the ImageSet types -->
 	<ItemGroup>
-		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.ImageSheetProcessor\UILayout.ImageSheetProcessor.csproj"
-			Private="false" />
+		<PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />
 	</ItemGroup>
 
 </Project>

@@ -1,0 +1,14 @@
+<Project>
+
+	<!--
+		The AudioPlugSharp and UILayout packages Stompbox's projects build with (AudioPlugSharpBridge,
+		AudioPlugSharpUILayout, AudioPlugSharpStandalone; UILayout.MonoGame, UILayout.Skia, UILayout.ImageSheetProcessor),
+		in one place. UILayoutVersion matches the one AudioPlugSharpUILayout depends on. StompboxAndroid takes UILayout's
+		source from the Dependencies/UILayout submodule instead (no Android package): keep it at this version's commit.
+	-->
+	<PropertyGroup>
+		<AudioPlugSharpVersion>0.8.0-preview.2</AudioPlugSharpVersion>
+		<UILayoutVersion>0.1.0-preview.3</UILayoutVersion>
+	</PropertyGroup>
+
+</Project>

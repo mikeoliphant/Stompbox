@@ -2,7 +2,8 @@ Stompbox third-party notices
 
 Stompbox is licensed under the GNU General Public License v3 (see LICENSE.md). Its source is at
 https://github.com/mikeoliphant/Stompbox: each release's tag, with its dependencies as git submodules at the commits
-that tag pins.
+that tag pins, or as NuGet packages at the versions it names (AudioPlugSharp, UILayout: their sources are at those
+versions' tags in their repositories).
 
 This file covers the third-party code built into Stompbox's native engine (stompbox-capi, stompbox-jack), apart from
 NeuralAudio's. The other software in a Stompbox package has its own folder next to this one in licenses/ (NeuralAudio,

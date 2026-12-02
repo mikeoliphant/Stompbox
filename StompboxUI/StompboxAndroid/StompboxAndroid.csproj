@@ -23,16 +23,17 @@
     <ProjectReference Include="..\StompboxClient\StompboxRemoteClient\StompboxRemoteClient.csproj" />
   </ItemGroup>
   <Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
-  <Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout\UILayout.projitems" Label="Shared" />
-  <Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.MonoGame.Shared\UILayout.MonoGame.Shared.projitems" Label="Shared" />
-  <Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.MonoGame.Game\UILayout.MonoGame.Game.projitems" Label="Shared" />
+  <!-- UILayout from source (the Dependencies/UILayout submodule): it has no Android package -->
+  <Import Project="..\..\Dependencies\UILayout\UILayout\UILayout.projitems" Label="Shared" />
+  <Import Project="..\..\Dependencies\UILayout\UILayout.MonoGame.Shared\UILayout.MonoGame.Shared.projitems" Label="Shared" />
+  <Import Project="..\..\Dependencies\UILayout\UILayout.MonoGame.Game\UILayout.MonoGame.Game.projitems" Label="Shared" />
 
   <!-- The images: UILayout's defaults (declared by its projitems) and Stompbox's, rendered into one set of sheets
        embedded here as this assembly's (StompboxLayout sets Layout.ImageAssembly) -->
   <ItemGroup>
     <ImageSetProject Include="..\StompboxImages\StompboxImages.csproj" />
   </ItemGroup>
-  <Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.DefaultTextures\UILayout.DefaultTextures.projitems" Label="Shared" />
+  <Import Project="..\..\Dependencies\UILayout\UILayout.DefaultTextures\UILayout.DefaultTextures.projitems" Label="Shared" />
   <PropertyGroup>
     <ImageSheetResourcePrefix>StompboxAndroid.Textures.</ImageSheetResourcePrefix>
   </PropertyGroup>

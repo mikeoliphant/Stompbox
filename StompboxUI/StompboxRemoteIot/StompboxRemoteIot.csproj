@@ -3,7 +3,7 @@
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
 		<TargetFramework>net10.0</TargetFramework>
->		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -12,7 +12,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.Skia\UILayout.Skia.csproj" />
+		<PackageReference Include="UILayout.Skia" Version="$(UILayoutVersion)" />
+		<PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\StompboxClient\StompboxRemoteClient\StompboxRemoteClient.csproj" />
 	</ItemGroup>
 
@@ -24,7 +28,6 @@
 	<ItemGroup>
 		<ImageSetProject Include="..\StompboxImages\StompboxImages.csproj" />
 	</ItemGroup>
-	<Import Project="..\..\Dependencies\AudioPlugSharp\Dependencies\UILayout\UILayout.ImageSheetProcessor\ImageSheets.targets" />
 
 	<Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
 

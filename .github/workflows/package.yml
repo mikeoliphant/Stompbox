@@ -1,6 +1,7 @@
 # Builds Stompbox's packages, called by the Build and Release workflows. Each platform is built on its own runner: the
-# engine (stompbox-capi, stompbox-jack) and the plugin's adapters (AudioPlugSharp's) are native code, built here with
-# CMake, and the applications' framework references depend on the build machine's OS.
+# engine (stompbox-capi, stompbox-jack) is native code, built here with CMake, the plugin's bundles take the build
+# machine's adapters (from the AudioPlugSharpBridge package), and the applications' framework references depend on the
+# build machine's OS.
 #
 # A Windows or Linux package holds:
 #   Stompbox/                    the standalone application (StompboxHost): the executable, everything else in lib/
@@ -10,8 +11,7 @@
 #   stompbox-jack/               stompbox-jack, the JACK client (Linux only)
 #   README.txt
 #   LICENSE.md                   Stompbox's license (GPLv3)
-#   licenses/                    the licenses and notices of everything in the package, a folder per component (the
-#                                applications and bundles carry their own)
+#   licenses/                    the licenses and notices of everything in the package, a folder per component
 #
 # The artifacts:
 #   package-win-x64     Stompbox-<version>-win-x64.zip and Stompbox-<version>-setup.exe
@@ -88,7 +88,6 @@ jobs:
     env:
       RID: ${{ matrix.rid }}
       VERSION: ${{ needs.version.outputs.version }}
-      BRIDGE: Dependencies/AudioPlugSharp/AudioPlugSharpBridge
 
     steps:
     - name: Checkout
@@ -104,10 +103,10 @@ jobs:
 
     - name: Linux packages
       if: runner.os == 'Linux'
-      # JACK for stompbox-jack, X11 for the adapters, FreeType for the image processors' fonts
+      # JACK for stompbox-jack, FreeType for the image processor's fonts
       run: |
         sudo apt-get update
-        sudo apt-get install -y libjack-jackd2-dev libx11-dev libfreetype6
+        sudo apt-get install -y libjack-jackd2-dev libfreetype6
 
     - name: Install Inno Setup
       if: runner.os == 'Windows'
@@ -126,18 +125,6 @@ jobs:
         fi
 
         cmake --build build --config Release --parallel
-
-    - name: Adapters
-      # AudioPlugSharp's CLAP and VST3 adapters for this platform, staged in the bridge's bin/native/<rid>, where the
-      # plugin's build takes them from
-      run: |
-        if [ "$RUNNER_OS" = "Windows" ]; then
-          cmake -S $BRIDGE/Native -B $BRIDGE/bin/native-build
-        else
-          cmake -S $BRIDGE/Native -B $BRIDGE/bin/native-build -DCMAKE_BUILD_TYPE=Release
-        fi
-
-        cmake --build $BRIDGE/bin/native-build --config Release --target stage_adapters --parallel
 
     - name: Plugin
       run: dotnet build StompboxUI/StompboxPlugin/StompboxPlugin.csproj -c Release -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true
@@ -177,9 +164,9 @@ jobs:
 
         cp Packaging/README.txt stage/
 
-    # The licenses: each project's build puts its own and its dependencies' in licenses/ (kept by hand in each
-    # repository), so the applications and bundles already carry them. Gathered here at the top as well, with the .NET
-    # runtime's (the applications are self-contained) and Stompbox's license.
+    # The licenses: Stompbox's and NeuralAudio's (the builds put them in licenses/), those of the NuGet packages the
+    # applications and the plugin use (a new one is added here), the .NET runtime's (the applications are
+    # self-contained) and Stompbox's license.
     - name: Licenses
       run: |
         mkdir -p stage/licenses
@@ -188,6 +175,19 @@ jobs:
           [ -d "$dir" ] || { echo "no $dir"; exit 1; }
           cp -rn "$dir"/. stage/licenses/
         done
+
+        # A NuGet package's notices, from its root in the NuGet cache (the version the build restored)
+        package_notices() {
+          local dir
+          dir=$(ls -d ~/.nuget/packages/$1/*/ | sort -V | tail -1)
+          mkdir -p stage/licenses/$2
+          for file in "${@:3}"; do cp "$dir$file" stage/licenses/$2/; done
+        }
+
+        package_notices audioplugsharp AudioPlugSharp LICENSE THIRD-PARTY-NOTICES.txt
+        package_notices uilayout.monogame UILayout LICENSE THIRD-PARTY-NOTICES.txt
+        package_notices audioiosharp AudioIOSharp LICENSE THIRD-PARTY-NOTICES.txt
+        package_notices jacksharpcore JackSharpCore LICENSE
 
         # The runtime pack the publish used: .NET 10's newest
         runtime=$(ls -d ~/.nuget/packages/microsoft.netcore.app.runtime.$RID/10.*/ | sort -V | tail -1)
@@ -340,8 +340,8 @@ jobs:
 
         rm -f "$RUNNER_TEMP/android.keystore"
 
-    # A tarball with the APK, its README and the licenses: the build's licenses/ (each project's, kept by hand in each
-    # repository) and .NET for Android's (the runtime in the APK)
+    # A tarball with the APK, its README and the licenses: Stompbox's (the build's licenses/), UILayout's (built from
+    # its submodule; its notices cover MonoGame's) and .NET for Android's (the runtime in the APK)
     - name: Archive
       run: |
         apk=$(ls stage/*-Signed.apk)
@@ -356,6 +356,8 @@ jobs:
         cp Packaging/README-android.txt package/$folder/README.txt
         cp LICENSE.md package/$folder/
         cp -r $out/licenses package/$folder/
+        mkdir -p package/$folder/licenses/UILayout
+        cp Dependencies/UILayout/LICENSE Dependencies/UILayout/THIRD-PARTY-NOTICES.txt package/$folder/licenses/UILayout/
 
         # .NET for Android and the .NET runtime it embeds: their packs (the SDK's packs folder or the NuGet cache),
         # newest version of each

@@ -11,9 +11,9 @@
 		<TieredCompilation>false</TieredCompilation>
 	</PropertyGroup>
 	<ItemGroup>
-		<ProjectReference Include="..\..\Dependencies\AudioPlugSharp\AudioPlugSharpStandalone\AudioPlugSharpStandalone.csproj" />
+		<!-- Its package also brings AppPublish.targets: a publish puts only the executable in the publish folder,
+		     everything else in lib -->
+		<PackageReference Include="AudioPlugSharpStandalone" Version="$(AudioPlugSharpVersion)" />
 		<ProjectReference Include="..\StompboxPlugin\StompboxPlugin.csproj" />
 	</ItemGroup>
-	<!-- A publish puts only the executable in the publish folder, everything else in lib -->
-	<Import Project="..\..\Dependencies\AudioPlugSharp\AudioPlugSharpStandalone\build\AppPublish.targets" />
 </Project>
