@@ -14,7 +14,7 @@
 [submodule "stompbox-lv2/Dependencies/lv2"]
 	path = stompbox-lv2/Dependencies/lv2
 	url = https://github.com/lv2/lv2
-[submodule "Dependencies/AudioPlugSharp"]
-	path = Dependencies/AudioPlugSharp
-	url = https://github.com/mikeoliphant/AudioPlugSharp.git
+[submodule "Dependencies/UILayout"]
+	path = Dependencies/UILayout
+	url = https://github.com/mikeoliphant/UILayout
 	branch = master
