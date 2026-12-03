@@ -551,7 +551,9 @@ void PluginProcessor::AppendParams(std::string& dump, const StompBox& plugin, bo
 {
     for (auto& param : plugin.Parameters)
     {
-        if (!param.SuppressSave && (!dirtyOnly || param.IsDirty))
+        // Not output parameters (levels, compression, the tuner's pitch, the player's record state): they follow the
+        // audio, so a saved program would change all the time. Clients get them as they change (UpdateClient).
+        if (!param.SuppressSave && !param.IsOutput && (!dirtyOnly || param.IsDirty))
         {
             dump.append("SetParam ");
             dump.append(plugin.ID);

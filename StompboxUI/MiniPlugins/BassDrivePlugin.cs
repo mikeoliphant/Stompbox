@@ -17,7 +17,7 @@ namespace MiniPlugins
             PluginCategory = "Fx";
             PluginVersion = "0.0.1";
 
-            PluginID = 0x58C1ABE4972C4EC8;
+            LegacyPluginID = 0x58C1ABE4972C4EC8;
 
             EditorWidth = 864;
             EditorHeight = 508;

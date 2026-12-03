@@ -31,7 +31,8 @@
   <!-- The images: UILayout's defaults (declared by its projitems) and Stompbox's, rendered into one set of sheets
        embedded here as this assembly's (StompboxLayout sets Layout.ImageAssembly) -->
   <ItemGroup>
-    <ImageSetProject Include="..\StompboxImages\StompboxImages.csproj" />
+    <ProjectReference Include="..\StompboxImages\StompboxImages.csproj" ReferenceOutputAssembly="false" Private="false"
+      OutputItemType="ImageSetAssembly" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
   </ItemGroup>
   <Import Project="..\..\Dependencies\UILayout\UILayout.DefaultTextures\UILayout.DefaultTextures.projitems" Label="Shared" />
   <PropertyGroup>

@@ -23,7 +23,7 @@ namespace Stompbox
             // The project's <Version> (or the one CI builds with)
             PluginVersion = typeof(StompboxPlugin).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
-            PluginID = 0x43D53D93648B49CA;
+            LegacyPluginID = 0x43D53D93648B49CA;
 
             EditorWidth = 1100;
             EditorHeight = 623;
