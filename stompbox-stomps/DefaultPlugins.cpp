@@ -17,6 +17,7 @@
 #include "Compressor.h"
 #include "Phaser.h"
 #include "Vibrato.h"
+#include "PitchShift.h"
 #include "Flanger.h"
 #include "Chorus.h"
 #include "Fuzz.h"
@@ -194,6 +195,17 @@ StompBox* CreateVibratoPlugin(PluginFactory& factory)
 	return vibrato;
 }
 
+StompBox* CreatePitchShiftPlugin(PluginFactory& factory)
+{
+	PitchShift* pitchShift = new PitchShift();
+	pitchShift->Category = PluginCategory::Modulation;
+
+	pitchShift->BackgroundColor = "#c4161c";
+	pitchShift->ForegroundColor = "#ffffff";
+
+	return pitchShift;
+}
+
 StompBox* CreateFlangerPlugin(PluginFactory& factory)
 {
 	Flanger* flanger = new Flanger();
@@ -356,6 +368,7 @@ void AddDefaultPlugins(PluginFactory& factory)
 	factory.AddPlugin("Wah", &CreateWahPlugin);
 	factory.AddPlugin("Phaser", &CreatePhaserPlugin);
 	factory.AddPlugin("Vibrato", &CreateVibratoPlugin);
+	factory.AddPlugin("PitchShift", &CreatePitchShiftPlugin);
 	factory.AddPlugin("Flanger", &CreateFlangerPlugin);
 	factory.AddPlugin("Chorus", &CreateChorusPlugin);
 	factory.AddPlugin("Tremolo", &CreateTremoloPlugin);
