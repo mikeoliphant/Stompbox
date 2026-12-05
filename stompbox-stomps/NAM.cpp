@@ -26,6 +26,10 @@ NAM::NAM(const FileType& fileType) :
 void NAM::init(int samplingFreq)
 {
     StompBox::init(samplingFreq);
+
+    // The model's rate conversion is set up as it loads
+    if (namLoader.SetSampleRate(samplingFreq))
+        namLoader.Reload();
 }
 
 void NAM::SetParameterValue(StompBoxParameter& parameter, float value)
@@ -40,14 +44,16 @@ void NAM::SetParameterValue(StompBoxParameter& parameter, float value)
 
 void NAM::compute(int count, float* input, float* output)
 {
-    auto activeModel = namLoader.GetCurrentData();
+    auto nam = namLoader.GetCurrentData();
 
-    if (activeModel == nullptr)
+    if (nam == nullptr)
     {
         memcpy(output, input, count * sizeof(float));
 
         return;
     }
+
+    NeuralAudio::NeuralModel* activeModel = nam->Model.get();
 
     if (qualityScale != currentQualityScale)
     {
@@ -56,7 +62,12 @@ void NAM::compute(int count, float* input, float* output)
         currentQualityScale = qualityScale;
     }
 
-    activeModel->Process(input, output, count);
+    // At the model's rate (straight through when it matches the device's)
+    nam->Adapter.Process(std::span<const float>(input, count), std::span<float>(output, count),
+        [activeModel](std::span<const float> in, std::span<float> out)
+        {
+            activeModel->Process(in.data(), out.data(), in.size());
+        });
 
     float adjustDB = activeModel->GetRecommendedOutputDBAdjustment();
 

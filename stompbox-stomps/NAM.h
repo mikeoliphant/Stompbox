@@ -11,25 +11,73 @@
 #include <memory.h>
 #include <sys/stat.h>
 #include <fstream>
+#include <iostream>
+#include <memory>
 #include <limits.h>
 
 #include "StompBox.h"
 #include "FileType.h"
 
 #include "NeuralAudio/NeuralModel.h"
+#include "SigDsp/Resampler.h"
 
-class NAMLoader : public FileLoader<NeuralAudio::NeuralModel>
+// A loaded model, and the conversion between the device's rate and the model's (straight through when they match)
+struct NAMModel
 {
+	std::unique_ptr<NeuralAudio::NeuralModel> Model;
+	SigDsp::RateAdapter<float> Adapter;
+};
+
+class NAMLoader : public FileLoader<NAMModel>
+{
+private:
+	// The most samples the adapter converts at once (larger blocks go in pieces)
+	static constexpr size_t MAX_BLOCK = 1024;
+
+	int sampleRate = 0;	// Unknown until init: a preset sets the model before that
+
 protected:
-	NeuralAudio::NeuralModel* LoadFromFile(const std::filesystem::path& loadPath)
+	NAMModel* LoadFromFile(const std::filesystem::path& loadPath) override
 	{
-		return modelLoader.CreateFromFile(loadPath);
+		// Not before the sample rate is known: init loads it again
+		if (sampleRate == 0)
+			return nullptr;
+
+		NeuralAudio::NeuralModel* model = modelLoader.CreateFromFile(loadPath);
+
+		if (model == nullptr)
+			return nullptr;
+
+		NAMModel* nam = new NAMModel();
+
+		nam->Model.reset(model);
+
+		// Run the model at the rate it was trained at
+		double modelRate = (model->GetSampleRate() > 0) ? model->GetSampleRate() : 48000;
+
+		nam->Adapter.Init(sampleRate, modelRate, MAX_BLOCK);
+
+		if (modelRate != sampleRate)
+			std::cout << "NAM model rate " << modelRate << ", resampling from " << sampleRate << std::endl;
+
+		return nam;
 	}
 
 public:
 	NAMLoader(const FileType& fileType) :
-		FileLoader<NeuralAudio::NeuralModel>(fileType)
+		FileLoader<NAMModel>(fileType)
 	{
+	}
+
+	// True if the rate changed
+	bool SetSampleRate(int newSampleRate)
+	{
+		if (newSampleRate == sampleRate)
+			return false;
+
+		sampleRate = newSampleRate;
+
+		return true;
 	}
 
 private:
