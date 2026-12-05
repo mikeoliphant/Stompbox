@@ -1,17 +1,18 @@
 #pragma once
 
 #include "StompBox.h"
-#include "PitchMPM.h"
+#include "SigDsp/PitchDetector.h"
 
 class PitchDetector : public StompBox
 {
 private:
-	PitchMPM *pitchMPM;
+	SigDsp::PitchDetector<float> detector;
 	int bufferSize;
 	int bufferSizeTimesTwo;
 	float* buffer;
 	int bufIndex;
-	float currentPitch;
+	int samplesSinceDetect = 0;
+	float currentPitch = 0;
 	int numDetects = 0;
 	int numFailures = 0;
 	bool noteOn = false;
@@ -21,7 +22,6 @@ public:
 	PitchDetector(int bufferSize);
 	~PitchDetector()
 	{
-		delete pitchMPM;
 		delete[] buffer;
 	}
 

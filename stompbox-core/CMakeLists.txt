@@ -1,7 +1,8 @@
 file(GLOB_RECURSE SOURCES *.cpp *.c *.h)
 
-set(OTHER_SOURCES "${STOMPBOX_DEPS_PATH}/r8brain-free-src/r8bbase.cpp"
-	"${STOMPBOX_DEPS_PATH}/r8brain-free-src/pffft.cpp")
+# r8brain uses its own FFT (R8B_PFFFT is 0), so its pffft.cpp is left out: SigDsp brings pffft, and two copies
+# clash at link time
+set(OTHER_SOURCES "${STOMPBOX_DEPS_PATH}/r8brain-free-src/r8bbase.cpp")
 
 add_library(stompbox-core OBJECT ${SOURCES} ${OTHER_SOURCES})
 

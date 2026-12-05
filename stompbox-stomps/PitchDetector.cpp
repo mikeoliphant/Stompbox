@@ -26,8 +26,7 @@ PitchDetector::PitchDetector(int bufferSize)
 	pitchParam.MaxValue = 10000;
 	pitchParam.DefaultValue = currentPitch;
 
-	pitchMPM = new PitchMPM(bufferSize);
-	buffer = new float[bufferSizeTimesTwo];
+	buffer = new float[bufferSizeTimesTwo]();
 
 	bufIndex = 0;
 }
@@ -41,10 +40,8 @@ void PitchDetector::init(int newSamplingFreq)
 {
 	StompBox::init(newSamplingFreq);
 
-	pitchMPM->setSampleRate(newSamplingFreq);
+	detector.Init(newSamplingFreq, (size_t)bufferSize);
 }
-
-long sampsSoFar = 0;
 
 void PitchDetector::compute(int count, float* input0, float* output0)
 {
@@ -68,13 +65,14 @@ void PitchDetector::compute(int count, float* input0, float* output0)
 	if (offset < 0)
 		offset += bufferSize;
 
-	sampsSoFar += bufferSize;
+	// Ten detections a second
+	samplesSinceDetect += count;
 
-	if (sampsSoFar > (samplingFreq / 10))
+	if (samplesSinceDetect > (samplingFreq / 10))
 	{
-		currentPitch = pitchMPM->getPitch(buffer + offset);
+		currentPitch = detector.DetectPitch(std::span<const float>(buffer + offset, (size_t)bufferSize));
 
-		sampsSoFar = 0;
+		samplesSinceDetect = 0;
 	}
 
 	//if (bufIndex == bufferSize)
