@@ -110,6 +110,10 @@ void PluginProcessor::Init(float newSampleRate)
         }
     }
 
+    // Process() initializes them (UpdatePlugins() acts on NeedsInit)
+    if (wasInitialized)
+        needPluginUpdate = true;
+
     initialized = true;
 }
 
