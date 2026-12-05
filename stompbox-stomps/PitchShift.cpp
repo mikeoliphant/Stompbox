@@ -43,7 +43,7 @@ PitchShift::PitchShift()
 	fineParam.DisplayFormat = "{0:0.00}st";
 	fineParam.Description = "Fine tuning, up to a semitone either way";
 
-	for (int window : PitchShifter::WINDOW_MS)
+	for (int window : Shifter::WINDOW_MS)
 	{
 		windowValues.push_back(std::to_string(window) + "ms");
 	}
@@ -74,14 +74,14 @@ void PitchShift::UpdateShifter()
 	// Whole semitones, so a knob or a MIDI controller always lands in tune; Fine covers anything in between
 	shifter.SetSemitones(roundf(shift) + fine);
 
-	int windowIndex = std::clamp((int)window, 0, (int)PitchShifter::WINDOW_MS.size() - 1);
+	int windowIndex = std::clamp((int)window, 0, (int)Shifter::WINDOW_MS.size() - 1);
 
-	shifter.SetWindow((PitchShifter::Window)windowIndex);
+	shifter.SetWindow((Shifter::Window)windowIndex);
 }
 
 void PitchShift::compute(int count, float* input, float* output)
 {
 	UpdateShifter();
 
-	shifter.Process(1, count, &input, &output);
+	shifter.Process(SigDsp::ChannelView<const float>(&input, 1, (size_t)count), SigDsp::ChannelView<float>(&output, 1, (size_t)count));
 }

@@ -1,4 +1,5 @@
 add_subdirectory(${STOMPBOX_DEPS_PATH}/NeuralAudio NeuralAudio)
+add_subdirectory(${STOMPBOX_DEPS_PATH}/SigDsp SigDsp)
 
 file(GLOB_RECURSE SOURCES *.cpp *.c *.h)
 
@@ -14,6 +15,7 @@ target_include_directories(stompbox-stomps SYSTEM PUBLIC ${STOMPBOX_DEPS_PATH}/N
 target_include_directories(stompbox-stomps SYSTEM PUBLIC ${STOMPBOX_DEPS_PATH}/WDL/WDL)
 
 target_link_libraries(stompbox-stomps PRIVATE NeuralAudio)
+target_link_libraries(stompbox-stomps PUBLIC SigDsp)
 
 set_property(TARGET stompbox-stomps PROPERTY POSITION_INDEPENDENT_CODE ON)
 

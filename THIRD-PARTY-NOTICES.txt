@@ -93,7 +93,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-Pitch shifter (stompbox-stomps/PitchShifter.cpp, derived from TONE3000's PitchShift.cpp)
+Pitch shifter (SigDsp, Dependencies/SigDsp/SigDsp/PitchShifter.cpp, derived from TONE3000's PitchShift.cpp)
 https://github.com/tone-3000/tone3000-plugin
 ===============================================================================
 
