@@ -31,6 +31,7 @@ This is what the DAW-style interface looks like:
   - Tremolo
   - Vibrato
   - Wah/Auto-Wah
+* Pitch shifter
 * Tuner
 * Audio file player
 
