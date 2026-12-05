@@ -12,6 +12,6 @@
 	path = Dependencies/UILayout
 	url = https://github.com/mikeoliphant/UILayout
 	branch = master
-[submodule "Dependencies/SigDsp"]
-	path = Dependencies/SigDsp
-	url = https://github.com/mikeoliphant/SigDsp
+[submodule "Dependencies/AudioDsp"]
+	path = Dependencies/AudioDsp
+	url = https://github.com/mikeoliphant/AudioDsp
