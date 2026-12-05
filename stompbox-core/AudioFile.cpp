@@ -1,9 +1,10 @@
 #define DR_WAV_IMPLEMENTATION
 
 #include <iostream>
+#include <vector>
 #include "AudioFile.h"
 #include "dr_wav.h"
-#include "CDSPResampler.h"
+#include "SigDsp/Resampler.h"
 
 WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desiredSampleRate, const WaveChannels channelMode)
 {
@@ -67,30 +68,23 @@ WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desired
 	{
 		// The data is interleaved: resample each channel on its own
 
-		r8b::CDSPResampler16IR resampler(sampleRate, desiredSampleRate, (int)numFrames);
-		int resampledFrames = resampler.getMaxOutLen(0);
+		size_t resampledFrames = SigDsp::GetResampledLength((size_t)numFrames, sampleRate, desiredSampleRate);
+		std::vector<float> channelIn((size_t)numFrames);
 
-		float* channelIn = new float[numFrames];
-		float* channelOut = new float[resampledFrames];
-
-		waveData = new float[(size_t)resampledFrames * channels];
+		waveData = new float[resampledFrames * channels];
 
 		for (unsigned int channel = 0; channel < channels; channel++)
 		{
 			for (drwav_uint64 frame = 0; frame < numFrames; frame++)
 				channelIn[frame] = fileData[(frame * channels) + channel];
 
-			resampler.clear();
-			resampler.oneshot(channelIn, (int)numFrames, channelOut, resampledFrames);
+			std::vector<float> channelOut = SigDsp::Resample<float>(channelIn, sampleRate, desiredSampleRate);
 
-			for (int frame = 0; frame < resampledFrames; frame++)
-				waveData[((size_t)frame * channels) + channel] = channelOut[frame];
+			for (size_t frame = 0; frame < resampledFrames; frame++)
+				waveData[(frame * channels) + channel] = channelOut[frame];
 		}
 
-		delete[] channelIn;
-		delete[] channelOut;
-
-		NumSamples = (size_t)resampledFrames;
+		NumSamples = resampledFrames;
 		SampleRate = desiredSampleRate;
 	}
 

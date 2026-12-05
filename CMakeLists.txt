@@ -49,6 +49,9 @@ endif ()
 
 set(STOMPBOX_DEPS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Dependencies")
 
+# DSP classes, for the core (resampling) and the stomps
+add_subdirectory(${STOMPBOX_DEPS_PATH}/SigDsp SigDsp)
+
 add_subdirectory(stompbox-core)
 add_subdirectory(stompbox-stomps)
 
