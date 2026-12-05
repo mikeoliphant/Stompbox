@@ -9,6 +9,7 @@ on:
   pull_request:
     paths-ignore: ['**.md']
   push:
+    branches: [master]
     paths-ignore: ['**.md']
 
 # One run per branch or pull request: a newer push cancels the run still going for the older one
