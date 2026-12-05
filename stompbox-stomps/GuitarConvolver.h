@@ -7,8 +7,8 @@
 #include <memory>
 #include <vector>
 
-#include "SigDsp/Convolution.h"
-#include "SigDsp/Worker.h"
+#include "AudioDsp/Convolution.h"
+#include "AudioDsp/Worker.h"
 
 #include "StompBox.h"
 #include "AudioFile.h"
@@ -19,7 +19,7 @@ enum
 	IMPUlSE_PARAM_SAMPLERATE
 };
 
-using Convolution = SigDsp::Convolver<float>;
+using Convolution = AudioDsp::Convolver<float>;
 
 class IRLoader : public FileLoader<Convolution>
 {
@@ -94,7 +94,7 @@ protected:
 
 		// Long responses' later stages on a background thread, off the (single) audio thread's core
 		if (threaded)
-			conv->SetScheduler(SigDsp::Worker::GetShared());
+			conv->SetScheduler(AudioDsp::Worker::GetShared());
 
 		return conv;
 	}

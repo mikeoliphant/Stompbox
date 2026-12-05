@@ -1,12 +1,12 @@
 #pragma once
 
 #include "StompBox.h"
-#include "SigDsp/PitchDetector.h"
+#include "AudioDsp/PitchDetector.h"
 
 class PitchDetector : public StompBox
 {
 private:
-	SigDsp::PitchDetector<float> detector;
+	AudioDsp::PitchDetector<float> detector;
 	int bufferSize;
 	int bufferSizeTimesTwo;
 	float* buffer;

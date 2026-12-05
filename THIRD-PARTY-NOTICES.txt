@@ -42,7 +42,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-Pitch shifter (SigDsp, Dependencies/SigDsp/SigDsp/PitchShifter.cpp, derived from TONE3000's PitchShift.cpp)
+Pitch shifter (AudioDsp, Dependencies/AudioDsp/AudioDsp/PitchShifter.cpp, derived from TONE3000's PitchShift.cpp)
 https://github.com/tone-3000/tone3000-plugin
 ===============================================================================
 
@@ -69,7 +69,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ===============================================================================
-pffft (in SigDsp, Dependencies/SigDsp/deps/pffft)
+pffft (in AudioDsp, Dependencies/AudioDsp/deps/pffft)
 https://github.com/marton78/pffft
 ===============================================================================
 

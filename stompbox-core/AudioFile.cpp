@@ -4,7 +4,7 @@
 #include <vector>
 #include "AudioFile.h"
 #include "dr_wav.h"
-#include "SigDsp/Resampler.h"
+#include "AudioDsp/Resampler.h"
 
 WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desiredSampleRate, const WaveChannels channelMode)
 {
@@ -68,7 +68,7 @@ WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desired
 	{
 		// The data is interleaved: resample each channel on its own
 
-		size_t resampledFrames = SigDsp::GetResampledLength((size_t)numFrames, sampleRate, desiredSampleRate);
+		size_t resampledFrames = AudioDsp::GetResampledLength((size_t)numFrames, sampleRate, desiredSampleRate);
 		std::vector<float> channelIn((size_t)numFrames);
 
 		waveData = new float[resampledFrames * channels];
@@ -78,7 +78,7 @@ WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desired
 			for (drwav_uint64 frame = 0; frame < numFrames; frame++)
 				channelIn[frame] = fileData[(frame * channels) + channel];
 
-			std::vector<float> channelOut = SigDsp::Resample<float>(channelIn, sampleRate, desiredSampleRate);
+			std::vector<float> channelOut = AudioDsp::Resample<float>(channelIn, sampleRate, desiredSampleRate);
 
 			for (size_t frame = 0; frame < resampledFrames; frame++)
 				waveData[(frame * channels) + channel] = channelOut[frame];

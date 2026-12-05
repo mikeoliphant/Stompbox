@@ -83,5 +83,5 @@ void PitchShift::compute(int count, float* input, float* output)
 {
 	UpdateShifter();
 
-	shifter.Process(SigDsp::ChannelView<const float>(&input, 1, (size_t)count), SigDsp::ChannelView<float>(&output, 1, (size_t)count));
+	shifter.Process(AudioDsp::ChannelView<const float>(&input, 1, (size_t)count), AudioDsp::ChannelView<float>(&output, 1, (size_t)count));
 }

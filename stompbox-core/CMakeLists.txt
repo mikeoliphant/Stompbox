@@ -9,8 +9,8 @@ set_property(TARGET stompbox-core PROPERTY POSITION_INDEPENDENT_CODE ON)
 target_include_directories(stompbox-core SYSTEM PUBLIC ${STOMPBOX_DEPS_PATH}/denormal)
 target_include_directories(stompbox-core SYSTEM PUBLIC ${STOMPBOX_DEPS_PATH}/dr_libs)
 
-# Resampling (the consumer adds the SigDsp target: Stompbox's root CMakeLists, Bazz's own)
-target_link_libraries(stompbox-core PUBLIC SigDsp)
+# Resampling (the consumer adds the AudioDsp target: Stompbox's root CMakeLists, Bazz's own)
+target_link_libraries(stompbox-core PUBLIC AudioDsp)
 
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SOURCES})
 

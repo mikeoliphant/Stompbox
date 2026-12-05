@@ -10,7 +10,7 @@ target_include_directories(stompbox-stomps SYSTEM PUBLIC ../stompbox-core)
 target_include_directories(stompbox-stomps SYSTEM PUBLIC ${STOMPBOX_DEPS_PATH}/NeuralAudio)
 
 target_link_libraries(stompbox-stomps PRIVATE NeuralAudio)
-target_link_libraries(stompbox-stomps PUBLIC SigDsp)
+target_link_libraries(stompbox-stomps PUBLIC AudioDsp)
 
 set_property(TARGET stompbox-stomps PROPERTY POSITION_INDEPENDENT_CODE ON)
 

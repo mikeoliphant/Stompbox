@@ -4,13 +4,13 @@
 #include <string>
 
 #include "StompBox.h"
-#include "SigDsp/PitchShifter.h"
+#include "AudioDsp/PitchShifter.h"
 
 // Polyphonic pitch shift stomp (mono): the PitchShifter engine behind the usual StompBox parameters
 class PitchShift : public StompBox
 {
 private:
-	using Shifter = SigDsp::PitchShifter<float>;
+	using Shifter = AudioDsp::PitchShifter<float>;
 
 	Shifter shifter;
 

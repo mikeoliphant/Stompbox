@@ -19,13 +19,13 @@
 #include "FileType.h"
 
 #include "NeuralAudio/NeuralModel.h"
-#include "SigDsp/Resampler.h"
+#include "AudioDsp/Resampler.h"
 
 // A loaded model, and the conversion between the device's rate and the model's (straight through when they match)
 struct NAMModel
 {
 	std::unique_ptr<NeuralAudio::NeuralModel> Model;
-	SigDsp::RateAdapter<float> Adapter;
+	AudioDsp::RateAdapter<float> Adapter;
 };
 
 class NAMLoader : public FileLoader<NAMModel>
