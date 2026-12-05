@@ -1,5 +1,4 @@
 add_subdirectory(${STOMPBOX_DEPS_PATH}/NeuralAudio NeuralAudio)
-add_subdirectory(${STOMPBOX_DEPS_PATH}/SigDsp SigDsp)
 
 file(GLOB_RECURSE SOURCES *.cpp *.c *.h)
 
