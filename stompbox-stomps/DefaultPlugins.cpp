@@ -70,11 +70,13 @@ StompBox* CreateConvolutionReverbPlugin(PluginFactory& factory)
 	reverb->Category = PluginCategory::Reverb;
 
 	reverb->GetParameter("Dry")->SetValue(1);
+	reverb->GetParameter("Dry")->DefaultValue = 1;
 	reverb->GetParameter("Wet")->SetValue(0.3f);
 	reverb->GetParameter("Wet")->DefaultValue = 0.3f;
 
 	reverb->SetMaxIRSamples(-1);
 	reverb->SetIREpsilon(0);
+	reverb->SetThreaded(true);
 
 	return reverb;
 }

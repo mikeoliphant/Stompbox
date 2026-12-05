@@ -56,34 +56,26 @@ void GuitarConvolver::compute(int count, float* input, float* output)
         return;
     }
 
-    conv->ConvolutionEngine.Add((WDL_FFT_REAL**)&input, count, 1);
-
-    int copiedSoFar = 0;
-
-    do
+    if ((wet == 1) && (dry == 0))
     {
-        int nAvail = conv->ConvolutionEngine.Avail(count - copiedSoFar);
+        conv->Process(std::span<const float>(input, count), std::span<float>(output, count));
 
-        WDL_FFT_REAL* convo = conv->ConvolutionEngine.Get()[0];
-
-        if ((wet < 1) || (dry > 1))
-        {
-            float* dest = output + copiedSoFar;
-            float* src = input + copiedSoFar;
-                
-            for (int sample = 0; sample < nAvail; sample++)
-            {
-                dest[sample] = (convo[sample] * wet) + (src[sample] * dry);
-            }
-        }
-        else
-        {
-            memcpy(output + copiedSoFar, convo, nAvail * sizeof(float));
-        }
-
-        conv->ConvolutionEngine.Advance(nAvail);
-        
-        copiedSoFar += nAvail;
+        return;
     }
-    while (copiedSoFar < count);
+
+    // Mixed: convolve a chunk at a time into a buffer, as input and output may be the same
+    constexpr int CHUNK = 256;
+    float wetBuffer[CHUNK];
+
+    for (int pos = 0; pos < count; pos += CHUNK)
+    {
+        int chunk = std::min(CHUNK, count - pos);
+
+        conv->Process(std::span<const float>(input + pos, chunk), std::span<float>(wetBuffer, chunk));
+
+        for (int sample = 0; sample < chunk; sample++)
+        {
+            output[pos + sample] = (wetBuffer[sample] * wet) + (input[pos + sample] * dry);
+        }
+    }
 }
