@@ -32,7 +32,8 @@ void NAMMultiBand::init(int samplingFreq)
 	nam.InputGain->init(samplingFreq);
 	nam.OutputVolume->init(samplingFreq);
 
-	crossover.init(samplingFreq);
+	crossover.Prepare(samplingFreq);
+	crossover.Reset();
 }
 
 float NAMMultiBand::GetParameterValue(const StompBoxParameter& parameter)
@@ -58,8 +59,10 @@ void NAMMultiBand::SetParameterValue(StompBoxParameter &parameter, float value)
 
 void NAMMultiBand::compute(int count, float* input, float* output)
 {
-	crossover.SetCrossoverFrequency(crossoverFreq);
-	crossover.compute(count, input, splitBuf[0], splitBuf[1]);
+	float* bands[] = { splitBuf[0], splitBuf[1] };
+
+	crossover.Freq = crossoverFreq;
+	crossover.Process(input, bands, count);
 
 	nam.InputGain->compute(count, splitBuf[1], splitBuf[1]);
 

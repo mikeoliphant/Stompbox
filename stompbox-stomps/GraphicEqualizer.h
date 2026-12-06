@@ -1,7 +1,9 @@
 #pragma once
 
+#include <vector>
+
 #include "StompBox.h"
-#include "PeakingFilter.h"
+#include "SymDsp/PeakingFilterDsp.h"
 
 class GraphicEqualizer : public StompBox
 {
@@ -10,12 +12,13 @@ private:
 
 	float volume;
 	int numBands;
-	PeakingFilter** peakingFilters = nullptr;
+	std::vector<PeakingFilterDsp> bands;	// SymDsp blocks (stompbox-symdsp/Effects/PeakingFilter.cs)
+	std::vector<float> levels;	// The band parameters' values, in dB
 	float linearGain;
 
 public:
 	GraphicEqualizer(int numBands, float* frequencies, float q);
-	virtual ~GraphicEqualizer();
+	virtual ~GraphicEqualizer() {}
 	virtual void init(int samplingFreq);
 	virtual void instanceConstants(int samplingFreq);
 	virtual void instanceClear();

@@ -22,10 +22,11 @@
 #include "Chorus.h"
 #include "Fuzz.h"
 #include "GraphicEqualizer.h"
-#include "HighLowFilter.h"
-#include "NoiseGate.h"
-#include "MultiGate.h"
 #include "Screamer.h"
+#include "SymDspStomp.h"
+#include "SymDsp/HighLowFilterDsp.h"
+#include "SymDsp/NoiseGateDsp.h"
+#include "SymDsp/MultiGateDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -304,32 +305,20 @@ StompBox* CreateBassEQ7Plugin(PluginFactory& factory)
 
 StompBox* CreateHighLowFilter(PluginFactory& factory)
 {
-	HighLowFilter* filter = new HighLowFilter();
-	filter->Category = PluginCategory::EQ;
-
-	return filter;
+	// Name, category and parameters come from the SymDsp effect (stompbox-symdsp/Effects/HighLowFilter.cs).
+	return new SymDspStomp<HighLowFilterDsp>();
 }
 
 StompBox* CreateNoiseGatePlugin(PluginFactory& factory)
 {
-	NoiseGate* gate = new NoiseGate();
-	gate->Category = PluginCategory::Gate;
-
-	gate->BackgroundColor = "#111111";
-	gate->ForegroundColor = "#ffffff";
-
-	return gate;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/NoiseGate.cs).
+	return new SymDspStomp<NoiseGateDsp>();
 }
 
 StompBox* CreateMultiGatePlugin(PluginFactory& factory)
 {
-	MultiGate* gate = new MultiGate();
-	gate->Category = PluginCategory::Gate;
-
-	gate->BackgroundColor = "#111111";
-	gate->ForegroundColor = "#ffffff";
-
-	return gate;
+	// From the SymDsp effect (stompbox-symdsp/Effects/MultiGate.cs).
+	return new SymDspStomp<MultiGateDsp>();
 }
 
 StompBox* CreateTunerPlugin(PluginFactory& factory)

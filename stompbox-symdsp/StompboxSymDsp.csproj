@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Stompbox's effects written for SymDsp, and the generator that writes their C++ headers into
+    stompbox-stomps/SymDsp. Only run to regenerate; the native build uses the committed headers.
+
+    Uses the SymDsp submodule (Dependencies/SymDsp; it needs its own Dependencies/ComputerAlgebra submodule).
+    To generate with another checkout, such as one you're changing, pass -p:SymDspPath=<path to it>.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <SymDspPath Condition="'$(SymDspPath)' == ''">$(MSBuildThisFileDirectory)..\Dependencies\SymDsp</SymDspPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(SymDspPath)\SymDsp\SymDsp.csproj" />
+    <ProjectReference Include="$(SymDspPath)\SymDsp.StdLib\SymDsp.StdLib.csproj" />
+  </ItemGroup>
+
+</Project>

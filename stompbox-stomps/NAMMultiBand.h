@@ -2,13 +2,13 @@
 
 #include "StompBox.h"
 #include "NAM.h"
-#include "Crossover.h"
+#include "SymDsp/CrossoverDsp.h"
 
 class NAMMultiBand : public StompBox
 {
 private:
 	NAM nam;
-	Crossover crossover;
+	CrossoverDsp crossover;
 
 	float crossoverFreq = 300;
 	// hacky - won't work for buffer sizes > 4096

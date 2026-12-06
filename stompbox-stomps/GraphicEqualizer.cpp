@@ -11,13 +11,16 @@ GraphicEqualizer::GraphicEqualizer(int numBands, float* frequencies, float q)
 
 	volume = 0;
 
-	peakingFilters = new PeakingFilter*[numBands];
+	// Sized once: the band parameters' SourceVariables point into levels.
+	bands.resize(numBands);
+	levels.resize(numBands, 0.0f);
 
 	for (int band = 0; band < numBands; band++)
 	{
 		float freq = frequencies[band];
 
-		peakingFilters[band] = new PeakingFilter(freq, q);
+		bands[band].Freq = freq;
+		bands[band].Q = q;
 
 		char name[80];
 
@@ -35,7 +38,7 @@ GraphicEqualizer::GraphicEqualizer(int numBands, float* frequencies, float q)
 		bandParam.Name = name;
 		bandParam.MinValue = -15;
 		bandParam.MaxValue = 15;
-		bandParam.SourceVariable = peakingFilters[band]->GetParameter("Level")->SourceVariable;
+		bandParam.SourceVariable = &levels[band];
 		bandParam.DefaultValue = 0;
 		bandParam.DisplayFormat = "{0:0.0}dB";
 		bandParam.ParameterType = PARAMETER_TYPE_VSLIDER;
@@ -48,19 +51,6 @@ GraphicEqualizer::GraphicEqualizer(int numBands, float* frequencies, float q)
 	volumeParam.SourceVariable = &volume;
 	volumeParam.DefaultValue = volume;
 	volumeParam.ParameterType = PARAMETER_TYPE_VSLIDER;
-}
-
-GraphicEqualizer::~GraphicEqualizer()
-{
-	if (peakingFilters != nullptr)
-	{
-		for (int band = 0; band < numBands; band++)
-		{
-			delete peakingFilters[band];
-		}
-
-		delete[] peakingFilters;
-	}
 }
 
 void GraphicEqualizer::init(int samplingFreq)
@@ -79,21 +69,23 @@ void GraphicEqualizer::instanceConstants(int samplingFreq)
 
 	for (int band = 0; band < numBands; band++)
 	{
-		peakingFilters[band]->instanceConstants(samplingFreq);
+		bands[band].Prepare(samplingFreq);
 	}
 }
 
 void GraphicEqualizer::instanceClear() {
 	for (int band = 0; band < numBands; band++)
 	{
-		peakingFilters[band]->instanceClear();
+		bands[band].Reset();
 	}
 }
 
 void GraphicEqualizer::compute(int count, FAUSTFLOAT* input0, FAUSTFLOAT* output0) {
 	for (int band = 0; band < numBands; band++)
 	{
-		peakingFilters[band]->compute(count, input0, input0);
+		bands[band].Level = levels[band];
+
+		bands[band].Process(input0, input0, count);
 	}
 
 	float desiredGain = (float)pow(10.0, (0.05 * volume));

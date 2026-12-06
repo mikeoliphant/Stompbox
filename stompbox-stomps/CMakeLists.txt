@@ -1,6 +1,6 @@
 add_subdirectory(${STOMPBOX_DEPS_PATH}/NeuralAudio NeuralAudio)
 
-file(GLOB_RECURSE SOURCES *.cpp *.c *.h)
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS *.cpp *.c *.h)
 
 set(NA_SOURCES ${STOMPBOX_DEPS_PATH}/NeuralAudio/NeuralAudio/NeuralModel.h)
 
