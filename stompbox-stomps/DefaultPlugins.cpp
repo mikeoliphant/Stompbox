@@ -10,8 +10,6 @@
 #include "NAM.h"
 #include "NAMMultiBand.h"
 #include "Tremolo.h"
-#include "AutoWah.h"
-#include "Wah.h"
 #include "Reverb.h"
 #include "PitchShift.h"
 #include "Fuzz.h"
@@ -27,6 +25,8 @@
 #include "SymDsp/FlangerDsp.h"
 #include "SymDsp/ChorusDsp.h"
 #include "SymDsp/DelayDsp.h"
+#include "SymDsp/WahDsp.h"
+#include "SymDsp/AutoWahDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -154,24 +154,14 @@ StompBox* CreateFuzzPlugin(PluginFactory& factory)
 
 StompBox* CreateAutoWahPlugin(PluginFactory& factory)
 {
-	AutoWah* wah = new AutoWah();
-	wah->Category = PluginCategory::Modulation;
-
-	wah->BackgroundColor = "#e00095";
-	wah->ForegroundColor = "#ffffff";
-
-	return wah;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/AutoWah.cs).
+	return new SymDspStomp<AutoWahDsp>();
 }
 
 StompBox* CreateWahPlugin(PluginFactory& factory)
 {
-	Wah* wah = new Wah();
-	wah->Category = PluginCategory::Modulation;
-
-	wah->BackgroundColor = "#111111";
-	wah->ForegroundColor = "#ffffff";
-
-	return wah;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Wah.cs).
+	return new SymDspStomp<WahDsp>();
 }
 
 StompBox* CreatePhaserPlugin(PluginFactory& factory)

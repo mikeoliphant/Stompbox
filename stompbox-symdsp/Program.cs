@@ -24,6 +24,8 @@ Generate<Vibrato>(outputDir);
 Generate<Flanger>(outputDir);
 Generate<Chorus>(outputDir);
 Generate<Delay>(outputDir);
+Generate<Wah>(outputDir);
+Generate<AutoWah>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()
 {
