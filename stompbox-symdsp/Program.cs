@@ -22,6 +22,7 @@ Generate<Compressor>(outputDir);
 Generate<Phaser>(outputDir);
 Generate<Vibrato>(outputDir);
 Generate<Flanger>(outputDir);
+Generate<Chorus>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()
 {

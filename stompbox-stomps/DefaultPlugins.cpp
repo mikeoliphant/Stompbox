@@ -15,7 +15,6 @@
 #include "Delay.h"
 #include "Reverb.h"
 #include "PitchShift.h"
-#include "Chorus.h"
 #include "Fuzz.h"
 #include "GraphicEqualizer.h"
 #include "Screamer.h"
@@ -27,6 +26,7 @@
 #include "SymDsp/PhaserDsp.h"
 #include "SymDsp/VibratoDsp.h"
 #include "SymDsp/FlangerDsp.h"
+#include "SymDsp/ChorusDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -205,12 +205,8 @@ StompBox* CreateFlangerPlugin(PluginFactory& factory)
 
 StompBox* CreateChorusPlugin(PluginFactory& factory)
 {
-	chorus::Chorus* chorus = new chorus::Chorus();
-	chorus->Category = PluginCategory::Modulation;
-
-	chorus->BackgroundColor = "#00c5c5";
-
-	return chorus;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Chorus.cs).
+	return new SymDspStomp<ChorusDsp>();
 }
 
 StompBox* CreateTremoloPlugin(PluginFactory& factory)
