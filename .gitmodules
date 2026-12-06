@@ -1,6 +1,3 @@
-[submodule "Dependencies/dr_libs"]
-	path = Dependencies/dr_libs
-	url = https://github.com/mackron/dr_libs
 [submodule "Dependencies/NeuralAudio"]
 	path = Dependencies/NeuralAudio
 	url = https://github.com/mikeoliphant/NeuralAudio
@@ -15,3 +12,6 @@
 [submodule "Dependencies/AudioDsp"]
 	path = Dependencies/AudioDsp
 	url = https://github.com/mikeoliphant/AudioDsp
+[submodule "Dependencies/AudioDecode"]
+	path = Dependencies/AudioDecode
+	url = https://github.com/mikeoliphant/AudioDecode
