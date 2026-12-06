@@ -14,10 +14,7 @@
 #include "Wah.h"
 #include "Delay.h"
 #include "Reverb.h"
-#include "Phaser.h"
-#include "Vibrato.h"
 #include "PitchShift.h"
-#include "Flanger.h"
 #include "Chorus.h"
 #include "Fuzz.h"
 #include "GraphicEqualizer.h"
@@ -27,6 +24,9 @@
 #include "SymDsp/NoiseGateDsp.h"
 #include "SymDsp/MultiGateDsp.h"
 #include "SymDsp/CompressorDsp.h"
+#include "SymDsp/PhaserDsp.h"
+#include "SymDsp/VibratoDsp.h"
+#include "SymDsp/FlangerDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -176,22 +176,14 @@ StompBox* CreateWahPlugin(PluginFactory& factory)
 
 StompBox* CreatePhaserPlugin(PluginFactory& factory)
 {
-	Phaser* phaser = new Phaser();
-	phaser->Category = PluginCategory::Modulation;
-
-	phaser->BackgroundColor = "#fa4b00";
-
-	return phaser;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Phaser.cs).
+	return new SymDspStomp<PhaserDsp>();
 }
 
 StompBox* CreateVibratoPlugin(PluginFactory& factory)
 {
-	Vibrato* vibrato = new Vibrato();
-	vibrato->Category = PluginCategory::Modulation;
-
-	vibrato->BackgroundColor = "#066800";
-
-	return vibrato;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Vibrato.cs).
+	return new SymDspStomp<VibratoDsp>();
 }
 
 StompBox* CreatePitchShiftPlugin(PluginFactory& factory)
@@ -207,13 +199,8 @@ StompBox* CreatePitchShiftPlugin(PluginFactory& factory)
 
 StompBox* CreateFlangerPlugin(PluginFactory& factory)
 {
-	Flanger* flanger = new Flanger();
-	flanger->Category = PluginCategory::Modulation;
-
-	flanger->BackgroundColor = "#94008c";
-	flanger->ForegroundColor = "#ffffff";
-
-	return flanger;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Flanger.cs).
+	return new SymDspStomp<FlangerDsp>();
 }
 
 StompBox* CreateChorusPlugin(PluginFactory& factory)

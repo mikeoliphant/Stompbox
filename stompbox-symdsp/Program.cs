@@ -19,6 +19,9 @@ Generate<NoiseGate>(outputDir);
 Generate<MultiGate>(outputDir);
 Generate<Crossover>(outputDir);
 Generate<Compressor>(outputDir);
+Generate<Phaser>(outputDir);
+Generate<Vibrato>(outputDir);
+Generate<Flanger>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()
 {
