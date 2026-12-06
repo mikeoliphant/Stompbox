@@ -96,6 +96,9 @@ public:
 
 			if (const char* type = SymDspStompMeta::Find(p.Meta, p.NumMeta, "stompbox.parameterType"))
 				param.ParameterType = SymDspStompMeta::ParameterType(type);
+
+			if (const char* sync = SymDspStompMeta::Find(p.Meta, p.NumMeta, "stompbox.canSyncToHostBPM"))
+				param.CanSyncToHostBPM = (strcmp(sync, "true") == 0);
 		}
 	}
 

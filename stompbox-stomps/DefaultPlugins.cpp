@@ -12,7 +12,6 @@
 #include "Tremolo.h"
 #include "AutoWah.h"
 #include "Wah.h"
-#include "Delay.h"
 #include "Reverb.h"
 #include "PitchShift.h"
 #include "Fuzz.h"
@@ -27,6 +26,7 @@
 #include "SymDsp/VibratoDsp.h"
 #include "SymDsp/FlangerDsp.h"
 #include "SymDsp/ChorusDsp.h"
+#include "SymDsp/DelayDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -222,12 +222,8 @@ StompBox* CreateTremoloPlugin(PluginFactory& factory)
 
 StompBox* CreateDelayPlugin(PluginFactory& factory)
 {
-	Delay* delay = new Delay();
-	delay->Category = PluginCategory::Delay;
-
-	delay->BackgroundColor = "#ecdac6";
-
-	return delay;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Delay.cs).
+	return new SymDspStomp<DelayDsp>();
 }
 
 StompBox* CreateReverbPlugin(PluginFactory& factory)
