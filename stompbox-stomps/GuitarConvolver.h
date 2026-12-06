@@ -38,18 +38,18 @@ protected:
 
 		std::cout << "Loading IR from: " << PathToUtf8(loadPath) << std::endl;
 
-		std::unique_ptr<WaveReader> waveReader = std::make_unique<WaveReader>(loadPath, (int)sampleRate, WaveChannels::First);
+		std::unique_ptr<AudioFileReader> fileReader = std::make_unique<AudioFileReader>(loadPath, (int)sampleRate, AudioFileChannels::First);
 
-		float* waveData = waveReader->GetWaveData();
+		float* waveData = fileReader->GetSamples();
 
-		if ((waveData == nullptr) || (waveReader->NumSamples == 0))
+		if ((waveData == nullptr) || (fileReader->NumSamples == 0))
 		{
 			std::cout << "** IR load failed" << std::endl;
 
 			return nullptr;
 		}
 
-		size_t length = waveReader->NumSamples;
+		size_t length = fileReader->NumSamples;
 
 		if ((maxIRSamples > 0) && (length > (size_t)maxIRSamples))
 			length = (size_t)maxIRSamples;
@@ -77,7 +77,7 @@ protected:
 			}
 		}
 
-		std::cout << "IR size: " << waveReader->NumSamples << " trimmed to: " << numSamples << std::endl;
+		std::cout << "IR size: " << fileReader->NumSamples << " trimmed to: " << numSamples << std::endl;
 
 		std::vector<float> impulse(numSamples);
 

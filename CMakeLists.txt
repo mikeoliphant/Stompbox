@@ -52,6 +52,9 @@ set(STOMPBOX_DEPS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Dependencies")
 # DSP classes, for the core (resampling) and the stomps
 add_subdirectory(${STOMPBOX_DEPS_PATH}/AudioDsp AudioDsp)
 
+# Audio files, for the core (AudioFileReader)
+add_subdirectory(${STOMPBOX_DEPS_PATH}/AudioDecode AudioDecode)
+
 add_subdirectory(stompbox-core)
 add_subdirectory(stompbox-stomps)
 

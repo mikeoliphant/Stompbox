@@ -344,7 +344,7 @@ StompBox* CreateTunerPlugin(PluginFactory& factory)
 
 StompBox* CreateAudioFilePlayerPlugin(PluginFactory& factory)
 {
-	AudioFilePlayer* player = new AudioFilePlayer(factory.GetFileType("Music", { ".wav" }));
+	AudioFilePlayer* player = new AudioFilePlayer(factory.GetFileType("Music", { ".wav", ".ogg" }));
 
 	player->IsUserSelectable = false;
 

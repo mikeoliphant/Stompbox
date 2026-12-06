@@ -143,7 +143,7 @@ void AudioFilePlayer::compute(int count, float* input, float* output)
 	}
 
 	size_t numSamples = file->Reader.NumSamples;
-	float* waveData = file->Reader.GetWaveData();	// Mono: WaveChannels::Average
+	float* waveData = file->Reader.GetSamples();	// Mono: AudioFileChannels::Average
 	float* recordBuffer = file->RecordBuffer;
 
 	float linearLevel = (float)(pow(10, level) - 1) / 9;

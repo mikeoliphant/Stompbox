@@ -15,11 +15,11 @@
 // A loaded file: its samples (mono) and a buffer as long, for recording over it
 struct PlayerFile
 {
-	WaveReader Reader;
+	AudioFileReader Reader;
 	float* RecordBuffer;
 
 	PlayerFile(const std::filesystem::path& path, uint32_t sampleRate) :
-		Reader(path, sampleRate, WaveChannels::Average),
+		Reader(path, sampleRate, AudioFileChannels::Average),
 		RecordBuffer(new float[Reader.NumSamples]())
 	{
 	}

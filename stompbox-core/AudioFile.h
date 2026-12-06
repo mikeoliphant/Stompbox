@@ -5,6 +5,7 @@
 #include <string>
 #include <fstream>
 #include <filesystem>
+#include <vector>
 #include <stdint.h>
 
 typedef struct WAVE_HEADER
@@ -24,31 +25,32 @@ typedef struct WAVE_HEADER
 	uint16_t        bitsPerSample;  // Number of bits per sample
 } WaveHeader;
 
-enum class WaveChannels
+enum class AudioFileChannels
 {
 	All,		// Keep every channel (interleaved)
 	Average,	// Mix down to mono, averaging the channels
 	First		// Mono from the first channel
 };
 
-class WaveReader
+// Reads an audio file (any format AudioDecode reads: WAV, Ogg Vorbis), resampled to desiredSampleRate. A file that can't
+// be read leaves NumSamples 0 (and GetSamples() null).
+class AudioFileReader
 {
 public:
-	WaveReader(const std::filesystem::path& path, uint32_t desiredSampleRate, WaveChannels channelMode = WaveChannels::All);
-	~WaveReader();
+	AudioFileReader(const std::filesystem::path& path, uint32_t desiredSampleRate, AudioFileChannels channelMode = AudioFileChannels::All);
 
-	float* GetWaveData()
+	// Interleaved
+	float* GetSamples()
 	{
-		return waveData;
+		return samples.empty() ? nullptr : samples.data();
 	}
 
 	size_t NumChannels = 0;
 	uint32_t SampleRate = 0;
-	size_t NumSamples = 0;
+	size_t NumSamples = 0;		// Frames
 
 private:
-	WaveHeader waveHeader;
-	float* waveData = nullptr;
+	std::vector<float> samples;
 };
 
 class WaveWriter

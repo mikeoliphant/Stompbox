@@ -1,40 +1,40 @@
-#define DR_WAV_IMPLEMENTATION
-
 #include <iostream>
 #include <vector>
 #include "AudioFile.h"
-#include "dr_wav.h"
+#include "AudioDecode/Decoder.h"
 #include "AudioDsp/Resampler.h"
 
-WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desiredSampleRate, const WaveChannels channelMode)
+AudioFileReader::AudioFileReader(const std::filesystem::path& path, const uint32_t desiredSampleRate, const AudioFileChannels channelMode)
 {
-	memset(&waveHeader, 0, sizeof(waveHeader));
+	AudioDecode::DecodedAudio audio;
 
-	unsigned int channels;
-	unsigned int sampleRate;
-	drwav_uint64 numFrames;
-
-#if _WIN32
-	// The wide name: a narrow one is in the ANSI code page
-	float* fileData = drwav_open_file_and_read_pcm_frames_f32_w(path.c_str(), &channels, &sampleRate, &numFrames, nullptr);
-#else
-	float* fileData = drwav_open_file_and_read_pcm_frames_f32(path.c_str(), &channels, &sampleRate, &numFrames, nullptr);
-#endif
-
-	if ((fileData == nullptr) || (numFrames == 0) || (channels == 0))
+	try
 	{
-		drwav_free(fileData, nullptr);
+		audio = AudioDecode::DecodeFile(path);
+	}
+	catch (const AudioDecode::DecodeError& error)
+	{
+		// Left empty (NumSamples 0); the message names the file
+		std::cout << error.what() << std::endl;
 
 		return;
 	}
 
-	if ((channelMode != WaveChannels::All) && (channels > 1))
+	size_t channels = audio.NumChannels;
+	uint32_t sampleRate = audio.SampleRate;
+	size_t numFrames = audio.GetNumFrames();
+	float* fileData = audio.Samples.data();
+
+	if ((numFrames == 0) || (channels == 0))
+		return;
+
+	if ((channelMode != AudioFileChannels::All) && (channels > 1))
 	{
 		// Mono in place: frame i is written at i, read from i * channels or later
 
-		for (drwav_uint64 frame = 0; frame < numFrames; frame++)
+		for (size_t frame = 0; frame < numFrames; frame++)
 		{
-			if (channelMode == WaveChannels::First)
+			if (channelMode == AudioFileChannels::First)
 			{
 				fileData[frame] = fileData[frame * channels];
 			}
@@ -42,7 +42,7 @@ WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desired
 			{
 				float sum = 0;
 
-				for (unsigned int channel = 0; channel < channels; channel++)
+				for (size_t channel = 0; channel < channels; channel++)
 					sum += fileData[(frame * channels) + channel];
 
 				fileData[frame] = sum / channels;
@@ -50,52 +50,41 @@ WaveReader::WaveReader(const std::filesystem::path& path, const uint32_t desired
 		}
 
 		channels = 1;
+
+		audio.Samples.resize(numFrames);
 	}
 
-	NumChannels = (size_t)channels;
+	NumChannels = channels;
 
 	if (sampleRate == desiredSampleRate)
 	{
-		// dr_wav's memory goes back through drwav_free, so keep our own copy
+		samples = std::move(audio.Samples);
 
-		waveData = new float[numFrames * channels];
-		memcpy(waveData, fileData, numFrames * channels * sizeof(float));
-
-		NumSamples = (size_t)numFrames;
+		NumSamples = numFrames;
 		SampleRate = sampleRate;
 	}
 	else
 	{
 		// The data is interleaved: resample each channel on its own
 
-		size_t resampledFrames = AudioDsp::GetResampledLength((size_t)numFrames, sampleRate, desiredSampleRate);
-		std::vector<float> channelIn((size_t)numFrames);
+		size_t resampledFrames = AudioDsp::GetResampledLength(numFrames, sampleRate, desiredSampleRate);
+		std::vector<float> channelIn(numFrames);
 
-		waveData = new float[resampledFrames * channels];
+		samples.resize(resampledFrames * channels);
 
-		for (unsigned int channel = 0; channel < channels; channel++)
+		for (size_t channel = 0; channel < channels; channel++)
 		{
-			for (drwav_uint64 frame = 0; frame < numFrames; frame++)
+			for (size_t frame = 0; frame < numFrames; frame++)
 				channelIn[frame] = fileData[(frame * channels) + channel];
 
 			std::vector<float> channelOut = AudioDsp::Resample<float>(channelIn, sampleRate, desiredSampleRate);
 
 			for (size_t frame = 0; frame < resampledFrames; frame++)
-				waveData[(frame * channels) + channel] = channelOut[frame];
+				samples[(frame * channels) + channel] = channelOut[frame];
 		}
 
 		NumSamples = resampledFrames;
 		SampleRate = desiredSampleRate;
-	}
-
-	drwav_free(fileData, nullptr);
-};
-
-WaveReader::~WaveReader()
-{
-	if (waveData != nullptr)
-	{
-		delete[] waveData;
 	}
 };
 
