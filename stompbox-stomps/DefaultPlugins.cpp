@@ -9,7 +9,6 @@
 #include "NAM.h"
 #include "NAMMultiBand.h"
 #include "Tremolo.h"
-#include "Reverb.h"
 #include "PitchShift.h"
 #include "Fuzz.h"
 #include "GraphicEqualizer.h"
@@ -26,6 +25,7 @@
 #include "SymDsp/DelayDsp.h"
 #include "SymDsp/WahDsp.h"
 #include "SymDsp/AutoWahDsp.h"
+#include "SymDsp/ReverbDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -209,13 +209,8 @@ StompBox* CreateDelayPlugin(PluginFactory& factory)
 
 StompBox* CreateReverbPlugin(PluginFactory& factory)
 {
-	FreeVerb* reverb = new FreeVerb();
-	reverb->Category = PluginCategory::Reverb;
-
-	reverb->BackgroundColor = "#006b99";
-	reverb->ForegroundColor = "#ffffff";
-
-	return reverb;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Reverb.cs).
+	return new SymDspStomp<ReverbDsp>();
 }
 
 StompBox* CreateEQ7Plugin(PluginFactory& factory)

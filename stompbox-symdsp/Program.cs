@@ -26,6 +26,7 @@ Generate<Chorus>(outputDir);
 Generate<Delay>(outputDir);
 Generate<Wah>(outputDir);
 Generate<AutoWah>(outputDir);
+Generate<Reverb>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()
 {
