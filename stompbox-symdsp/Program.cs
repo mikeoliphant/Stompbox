@@ -18,6 +18,7 @@ Generate<PeakingFilter>(outputDir);
 Generate<NoiseGate>(outputDir);
 Generate<MultiGate>(outputDir);
 Generate<Crossover>(outputDir);
+Generate<Compressor>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()
 {

@@ -29,10 +29,10 @@ public:
     {
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Thresh", -60.0, -100.0, 0.0, "Signal level that gate closes below", "{0:0}db", 0.0, 1.0, false, nullptr, 0 },
-            { "Attack", 5.0, 1.0, 100.0, "Time (ms) for gate to fully open", "{0:0}ms", 0.0, 1.0, true, nullptr, 0 },
-            { "Hold", 10.0, 1.0, 100.0, "Minimum time (ms) gate stays open", "{0:0}ms", 0.0, 1.0, true, nullptr, 0 },
-            { "Release", 50.0, 1.0, 100.0, "Time (ms) for gate to fully close", "{0:0}ms", 0.0, 1.0, true, nullptr, 0 },
+            { "Thresh", -60.0, -100.0, 0.0, "Signal level that gate closes below", "{0:0}db", 0.0, 1.0, false, false, nullptr, 0 },
+            { "Attack", 5.0, 1.0, 100.0, "Time (ms) for gate to fully open", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
+            { "Hold", 10.0, 1.0, 100.0, "Minimum time (ms) gate stays open", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
+            { "Release", 50.0, 1.0, 100.0, "Time (ms) for gate to fully close", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
         };
 
         return info;
@@ -49,12 +49,25 @@ public:
         }
     }
 
+    // Any parameter's value; an output parameter's is from the last Process call.
+    double GetParameter(int index) const
+    {
+        switch (index)
+        {
+            case 0: return Thresh;
+            case 1: return Attack;
+            case 2: return Hold;
+            case 3: return Release;
+            default: return 0.0;
+        }
+    }
+
     void Prepare(double newSampleRate)
     {
         sampleRate = newSampleRate;
     }
 
-    // Clears the state and delay buffers; the parameters and sample rate stay.
+    // Clears the state, delay buffers and output parameters; the other parameters and sample rate stay.
     void Reset()
     {
         state = State();

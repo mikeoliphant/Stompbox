@@ -23,6 +23,7 @@ namespace SymDsp
         double Step;
         double Power;
         bool Advanced;
+        bool IsOutput; // set by the effect (a meter, readout or state) rather than by the host
         const MetaEntry* Meta;
         int NumMeta;
     };

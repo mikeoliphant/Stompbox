@@ -14,7 +14,6 @@
 #include "Wah.h"
 #include "Delay.h"
 #include "Reverb.h"
-#include "Compressor.h"
 #include "Phaser.h"
 #include "Vibrato.h"
 #include "PitchShift.h"
@@ -27,6 +26,7 @@
 #include "SymDsp/HighLowFilterDsp.h"
 #include "SymDsp/NoiseGateDsp.h"
 #include "SymDsp/MultiGateDsp.h"
+#include "SymDsp/CompressorDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -137,13 +137,9 @@ StompBox* CreateScreamerPlugin(PluginFactory& factory)
 
 StompBox* CreateCompressorPlugin(PluginFactory& factory)
 {
-	Compressor* compressor = new Compressor();
-	compressor->Category = PluginCategory::Dynamics;
-
-	compressor->BackgroundColor = "#0043db";
-	compressor->ForegroundColor = "#ffffff";
-
-	return compressor;
+	// Name, category, colors, parameters and the Comp meter come from the SymDsp effect
+	// (stompbox-symdsp/Effects/Compressor.cs).
+	return new SymDspStomp<CompressorDsp>();
 }
 
 StompBox* CreateFuzzPlugin(PluginFactory& factory)

@@ -30,11 +30,11 @@ public:
     {
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Thresh", -70.0, -120.0, 0.0, "Gate threshold", "{0:0}db", 0.0, 2.0, false, nullptr, 0 },
-            { "Strength", 24.0, 1.0, 96.0, "Amount of gate attenuation", "{0:0}dB", 0.0, 1.0, false, nullptr, 0 },
-            { "Attack", 10.0, 1.0, 50.0, "Reaction time for gate opening", "{0:0}ms", 0.0, 1.0, true, nullptr, 0 },
-            { "Release", 10.0, 1.0, 50.0, "Reaction time for gate closing", "{0:0}ms", 0.0, 1.0, true, nullptr, 0 },
-            { "Soft", 12.0, 1.0, 18.0, "dB range above threshold for smooth open/close", "{0:0}dB", 0.0, 1.0, true, nullptr, 0 },
+            { "Thresh", -70.0, -120.0, 0.0, "Gate threshold", "{0:0}db", 0.0, 2.0, false, false, nullptr, 0 },
+            { "Strength", 24.0, 1.0, 96.0, "Amount of gate attenuation", "{0:0}dB", 0.0, 1.0, false, false, nullptr, 0 },
+            { "Attack", 10.0, 1.0, 50.0, "Reaction time for gate opening", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
+            { "Release", 10.0, 1.0, 50.0, "Reaction time for gate closing", "{0:0}ms", 0.0, 1.0, true, false, nullptr, 0 },
+            { "Soft", 12.0, 1.0, 18.0, "dB range above threshold for smooth open/close", "{0:0}dB", 0.0, 1.0, true, false, nullptr, 0 },
         };
 
         return info;
@@ -52,12 +52,26 @@ public:
         }
     }
 
+    // Any parameter's value; an output parameter's is from the last Process call.
+    double GetParameter(int index) const
+    {
+        switch (index)
+        {
+            case 0: return Thresh;
+            case 1: return Strength;
+            case 2: return Attack;
+            case 3: return Release;
+            case 4: return Soft;
+            default: return 0.0;
+        }
+    }
+
     void Prepare(double newSampleRate)
     {
         sampleRate = newSampleRate;
     }
 
-    // Clears the state and delay buffers; the parameters and sample rate stay.
+    // Clears the state, delay buffers and output parameters; the other parameters and sample rate stay.
     void Reset()
     {
         state = State();

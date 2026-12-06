@@ -19,4 +19,7 @@ public static class StompboxParameterType
 {
     public const string Knob = "knob";
     public const string VSlider = "vslider";
+
+    /// <summary>A meter (output parameter) shown on a power scale.</summary>
+    public const string Power = "power";
 }

@@ -25,7 +25,7 @@ public:
     {
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Freq", 300.0, 10.0, 20000.0, "Crossover frequency", "{0:0}hz", 0.0, 1.0, false, nullptr, 0 },
+            { "Freq", 300.0, 10.0, 20000.0, "Crossover frequency", "{0:0}hz", 0.0, 1.0, false, false, nullptr, 0 },
         };
 
         return info;
@@ -39,12 +39,22 @@ public:
         }
     }
 
+    // Any parameter's value; an output parameter's is from the last Process call.
+    double GetParameter(int index) const
+    {
+        switch (index)
+        {
+            case 0: return Freq;
+            default: return 0.0;
+        }
+    }
+
     void Prepare(double newSampleRate)
     {
         sampleRate = newSampleRate;
     }
 
-    // Clears the state and delay buffers; the parameters and sample rate stay.
+    // Clears the state, delay buffers and output parameters; the other parameters and sample rate stay.
     void Reset()
     {
         state = State();

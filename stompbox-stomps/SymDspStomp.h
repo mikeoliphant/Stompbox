@@ -30,6 +30,9 @@ namespace SymDspStompMeta
 		if (strcmp(name, "vslider") == 0)
 			return PARAMETER_TYPE_VSLIDER;
 
+		if (strcmp(name, "power") == 0)
+			return PARAMETER_TYPE_POWER;
+
 		assert(!"Unknown stompbox.parameterType");
 
 		return PARAMETER_TYPE_KNOB;
@@ -80,6 +83,7 @@ public:
 			param.SourceVariable = &values[i];
 			param.RangePower = (float)p.Power;
 			param.IsAdvanced = p.Advanced;
+			param.IsOutput = p.IsOutput;
 
 			if (p.Description != nullptr)
 				param.Description = p.Description;
@@ -113,10 +117,22 @@ public:
 
 	virtual void compute(int count, float* input, float* output) override
 	{
+		const SymDsp::ParameterInfo* params = TDsp::GetParameterInfo();
+
+		// Inputs go in; output parameters (set by Process) come back out.
 		for (int i = 0; i < TDsp::NumParameters; i++)
-			dsp.SetParameter(i, values[i]);
+		{
+			if (!params[i].IsOutput)
+				dsp.SetParameter(i, values[i]);
+		}
 
 		dsp.Process(input, output, count);
+
+		for (int i = 0; i < TDsp::NumParameters; i++)
+		{
+			if (params[i].IsOutput)
+				values[i] = (float)dsp.GetParameter(i);
+		}
 	}
 
 private:

@@ -26,8 +26,8 @@ public:
     {
         static constexpr SymDsp::ParameterInfo info[] =
         {
-            { "Low", 1.0, 1.0, 500.0, "Low cut (high pass) frequency", "{0:0}hz", 0.0, 3.0, false, nullptr, 0 },
-            { "High", 20000.0, 1000.0, 20000.0, "High cut (low pass) frequency", "{0:0}hz", 0.0, 2.0, false, nullptr, 0 },
+            { "Low", 1.0, 1.0, 500.0, "Low cut (high pass) frequency", "{0:0}hz", 0.0, 3.0, false, false, nullptr, 0 },
+            { "High", 20000.0, 1000.0, 20000.0, "High cut (low pass) frequency", "{0:0}hz", 0.0, 2.0, false, false, nullptr, 0 },
         };
 
         return info;
@@ -42,12 +42,23 @@ public:
         }
     }
 
+    // Any parameter's value; an output parameter's is from the last Process call.
+    double GetParameter(int index) const
+    {
+        switch (index)
+        {
+            case 0: return Low;
+            case 1: return High;
+            default: return 0.0;
+        }
+    }
+
     void Prepare(double newSampleRate)
     {
         sampleRate = newSampleRate;
     }
 
-    // Clears the state and delay buffers; the parameters and sample rate stay.
+    // Clears the state, delay buffers and output parameters; the other parameters and sample rate stay.
     void Reset()
     {
         state = State();
