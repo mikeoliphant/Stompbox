@@ -15,3 +15,6 @@
 [submodule "Dependencies/AudioDecode"]
 	path = Dependencies/AudioDecode
 	url = https://github.com/mikeoliphant/AudioDecode
+[submodule "Dependencies/SymDsp"]
+	path = Dependencies/SymDsp
+	url = https://github.com/mikeoliphant/SymDsp
