@@ -3,7 +3,6 @@
 
 #include "Gain.h"
 #include "GuitarConvolver.h"
-#include "ToneStack.h"
 #include "PitchDetector.h"
 #include "AudioFilePlayer.h"
 #include "AudioFileRecorder.h"
@@ -46,14 +45,6 @@ StompBox* CreateMasterVolumePlugin(PluginFactory& factory)
 	master->IsUserSelectable = false;
 
 	return master;
-}
-
-StompBox* CreateTonestackPlugin(PluginFactory& factory)
-{
-	Tonestack* tonestack = new Tonestack();
-	tonestack->SetPreset(0);
-
-	return tonestack;
 }
 
 StompBox* CreateGuitarConvolverPlugin(PluginFactory& factory)
