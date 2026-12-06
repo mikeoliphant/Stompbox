@@ -12,7 +12,6 @@
 #include "PitchShift.h"
 #include "Fuzz.h"
 #include "GraphicEqualizer.h"
-#include "Screamer.h"
 #include "SymDspStomp.h"
 #include "SymDsp/HighLowFilterDsp.h"
 #include "SymDsp/NoiseGateDsp.h"
@@ -26,6 +25,7 @@
 #include "SymDsp/WahDsp.h"
 #include "SymDsp/AutoWahDsp.h"
 #include "SymDsp/ReverbDsp.h"
+#include "SymDsp/ScreamerDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
 {
@@ -118,12 +118,8 @@ StompBox* CreateBoostPlugin(PluginFactory& factory)
 
 StompBox* CreateScreamerPlugin(PluginFactory& factory)
 {
-	TS9* ts9 = new TS9();
-	ts9->Category = PluginCategory::Drive;
-
-	ts9->BackgroundColor = "#01b434";
-
-	return ts9;
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Screamer.cs).
+	return new SymDspStomp<ScreamerDsp>();
 }
 
 StompBox* CreateCompressorPlugin(PluginFactory& factory)

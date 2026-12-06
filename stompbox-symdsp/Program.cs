@@ -7,7 +7,8 @@ using StompboxSymDsp.Effects;
 //
 //   dotnet run --project stompbox-symdsp [-p:SymDspPath=<SymDsp repository>] [-- <output folder>]
 
-string outputDir = args.Length > 0 ? args[0] : Path.Combine(FindRepoRoot(), "stompbox-stomps", "SymDsp");
+string repoRoot = FindRepoRoot();
+string outputDir = args.Length > 0 ? args[0] : Path.Combine(repoRoot, "stompbox-stomps", "SymDsp");
 
 Directory.CreateDirectory(outputDir);
 
@@ -27,12 +28,19 @@ Generate<Delay>(outputDir);
 Generate<Wah>(outputDir);
 Generate<AutoWah>(outputDir);
 Generate<Reverb>(outputDir);
+Generate<Screamer>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()
 {
     string className = typeof(TEffect).Name + "Dsp";
 
-    Write(Path.Combine(dir, className + ".h"), DspCompiler.CompileCpp<TEffect>(className, DspPrecision.Double));
+    // Each effect is in Effects/<class name>.cs; the header names it (relative, so it's the same on any machine).
+    string source = $"stompbox-symdsp/Effects/{typeof(TEffect).Name}.cs";
+
+    if (!File.Exists(Path.Combine(repoRoot, source)))
+        throw new InvalidOperationException($"{typeof(TEffect).Name} isn't in {source}: keep each effect in a file named after it.");
+
+    Write(Path.Combine(dir, className + ".h"), DspCompiler.CompileCpp<TEffect>(className, DspPrecision.Double, source));
 }
 
 void Write(string path, string code)
