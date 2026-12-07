@@ -28,6 +28,8 @@ Generate<Delay>(outputDir);
 Generate<Wah>(outputDir);
 Generate<AutoWah>(outputDir);
 Generate<Reverb>(outputDir);
+Generate<Plate>(outputDir);
+Generate<Shimmer>(outputDir);
 Generate<Screamer>(outputDir);
 
 void Generate<TEffect>(string dir) where TEffect : DspEffectBase, new()

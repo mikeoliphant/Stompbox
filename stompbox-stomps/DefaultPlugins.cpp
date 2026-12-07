@@ -25,6 +25,7 @@
 #include "SymDsp/WahDsp.h"
 #include "SymDsp/AutoWahDsp.h"
 #include "SymDsp/ReverbDsp.h"
+#include "SymDsp/PlateDsp.h"
 #include "SymDsp/ScreamerDsp.h"
 
 StompBox* CreateInputGainPlugin(PluginFactory &factory)
@@ -209,6 +210,12 @@ StompBox* CreateReverbPlugin(PluginFactory& factory)
 	return new SymDspStomp<ReverbDsp>();
 }
 
+StompBox* CreatePlatePlugin(PluginFactory& factory)
+{
+	// Name, category, colors and parameters come from the SymDsp effect (stompbox-symdsp/Effects/Plate.cs).
+	return new SymDspStomp<PlateDsp>();
+}
+
 StompBox* CreateEQ7Plugin(PluginFactory& factory)
 {
 	float* frequencies = new float[7];
@@ -312,6 +319,7 @@ void AddDefaultPlugins(PluginFactory& factory)
 	factory.AddPlugin("Tremolo", &CreateTremoloPlugin);
 	factory.AddPlugin("Delay", &CreateDelayPlugin);
 	factory.AddPlugin("Reverb", &CreateReverbPlugin);
+	factory.AddPlugin("Plate", &CreatePlatePlugin);
 	factory.AddPlugin("ConvoReverb", &CreateConvolutionReverbPlugin);
 	factory.AddPlugin("NAM", &CreateNAMPlugin);
 	factory.AddPlugin("NAMMulti", &CreateNAMMultiBandPlugin);
