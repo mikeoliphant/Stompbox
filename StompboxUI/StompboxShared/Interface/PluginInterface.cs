@@ -1233,7 +1233,7 @@ namespace Stompbox
 
         // The plugin info popup's spacing (the text in the small font as ChartPlayer's help, the titles in the regular one)
         const float InfoNameSpacing = 18;
-        const float InfoSectionSpacing = 14;
+        internal const float InfoSectionSpacing = 14;
         const float InfoRowSpacing = 1;
 
         /// <summary>
@@ -1300,8 +1300,9 @@ namespace Stompbox
             return contents;
         }
 
-        // In the small font unless given another (the titles take the regular one)
-        static TextBlock InfoText(string text, UIColor color, UIFont font = null)
+        // Info popup text (the plugin info's and the logo's About): in the small font unless given another (the titles take
+        // the regular one)
+        internal static TextBlock InfoText(string text, UIColor color, UIFont font = null)
         {
             return new TextBlock(text)
             {

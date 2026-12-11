@@ -42,7 +42,7 @@ namespace Stompbox
 
             programStack = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center, ChildSpacing = 4 };
 
-            programStack.Children.Add(new ImageElement("StompboxLogo")
+            programStack.Children.Add(new StompboxLogoButton(shadowed: false)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center,
                 VerticalAlignment = EVerticalAlignment.Center,

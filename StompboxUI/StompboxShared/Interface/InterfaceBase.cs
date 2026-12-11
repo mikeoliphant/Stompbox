@@ -186,4 +186,105 @@ namespace Stompbox
             SetMenuItems(menuItems);
         }
     }
+
+    /// <summary>
+    /// The Stompbox logo as a button: tinted yellow while the mouse is over it, and a click shows the About popup
+    /// (<see cref="AboutPopup"/>). With or without its shadow (the DAW interface's has one, the Mobile one's not).
+    /// </summary>
+    public class StompboxLogoButton : Button
+    {
+        static readonly UIColor HoverColor = new UIColor(255, 220, 110);
+
+        ShadowedImage shadowedLogo;
+        ImageElement logo;
+
+        public StompboxLogoButton(bool shadowed)
+        {
+            UIElement element;
+
+            if (shadowed)
+                element = shadowedLogo = new ShadowedImage("StompboxLogo");
+            else
+                element = logo = new ImageElement("StompboxLogo");
+
+            PressedElement = element;
+            UnpressedElement = element;
+
+            ClickAction = AboutPopup.Show;
+        }
+
+        public override void HandleMouseOverChanged(bool isOver, in System.Numerics.Vector2 lastPosition, in System.Numerics.Vector2 position)
+        {
+            base.HandleMouseOverChanged(isOver, lastPosition, position);
+
+            // A changed color is redrawn
+            UIColor color = IsMouseOver ? HoverColor : UIColor.White;
+
+            if (shadowedLogo != null)
+                shadowedLogo.Color = color;
+            else
+                logo.Color = color;
+        }
+    }
+
+    /// <summary>
+    /// Stompbox's About popup, styled as the plugin info: "Stompbox v(version)" in the regular font, the copyright and
+    /// the project's address muted, and a button that opens the GitHub project.
+    /// </summary>
+    public static class AboutPopup
+    {
+        const string ProjectUrl = "https://github.com/mikeoliphant/Stompbox";
+
+        public static void Show()
+        {
+            UITheme theme = Layout.Current.Theme;
+
+            // The version this was built as (StompboxPlugin's <Version>, or CI's for every app it packages)
+            Version version = typeof(AboutPopup).Assembly.GetName().Version ?? new Version(0, 0, 0);
+
+            VerticalStack contents = new VerticalStack()
+            {
+                ChildSpacing = PluginInterface.InfoSectionSpacing,
+                Margin = new LayoutPadding(9)
+            };
+
+            contents.Children.Add(PluginInterface.InfoText("Stompbox v" + version.ToString(3), theme.Text, theme.Font));
+
+            // A blank line between the copyright and the project's address
+            VerticalStack details = new VerticalStack()
+            {
+                ChildSpacing = theme.SmallFont.TextHeight
+            };
+            contents.Children.Add(details);
+
+            details.Children.Add(PluginInterface.InfoText("Copyright (c) 2023-2026 Mike Oliphant", theme.MutedText));
+            details.Children.Add(PluginInterface.InfoText(ProjectUrl, theme.MutedText));
+
+            Layout.Current.ShowPopup(new InputDialog(contents,
+                new DialogInput
+                {
+                    Text = "Continue",
+                    CloseOnInput = true,
+                    IsPrimary = true,
+                    IsCancel = true
+                },
+                new DialogInput
+                {
+                    Text = "View GitHub Project",
+                    CloseOnInput = false,
+                    Action = OpenProject
+                }));
+        }
+
+        static void OpenProject()
+        {
+#if ANDROID
+            StompboxActivity.Instance.StartActivity(new Android.Content.Intent(Android.Content.Intent.ActionView,
+                Android.Net.Uri.Parse(ProjectUrl)));
+#else
+            // The default browser (xdg-open on Linux)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ProjectUrl) { UseShellExecute = true });
+#endif
+        }
+    }
 }

@@ -42,7 +42,7 @@ namespace Stompbox
 
             programStack.Children.Add(new Dock());
 
-            programStack.Children.Add(new ShadowedImage("StompboxLogo")
+            programStack.Children.Add(new StompboxLogoButton(shadowed: true)
             {
                 HorizontalAlignment = EHorizontalAlignment.Center
             });
