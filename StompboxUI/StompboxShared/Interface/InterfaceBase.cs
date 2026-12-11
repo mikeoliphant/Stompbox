@@ -36,7 +36,7 @@ namespace Stompbox
 
             UpdateStatus();
 
-            ParameterValueDisplay.UpdateShown();
+            PluginInterfaceBase.UpdateValuePopups();
         }
 
         /// <summary>

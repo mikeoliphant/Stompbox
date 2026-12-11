@@ -7,8 +7,8 @@
 		source from the Dependencies/UILayout submodule instead (no Android package): keep it at this version's commit.
 	-->
 	<PropertyGroup>
-		<AudioPlugSharpVersion>0.8.0</AudioPlugSharpVersion>
-		<UILayoutVersion>0.1.0</UILayoutVersion>
+		<AudioPlugSharpVersion>0.8.1-preview.1</AudioPlugSharpVersion>
+		<UILayoutVersion>0.1.1</UILayoutVersion>
 	</PropertyGroup>
 
 </Project>

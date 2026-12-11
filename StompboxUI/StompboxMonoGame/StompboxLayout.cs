@@ -25,6 +25,8 @@ namespace Stompbox
         {
             base.SetHost(host);
 
+            StompboxTheme.ApplyImages(this);
+
             Host.InactiveSleepTime = TimeSpan.Zero;
 
             InputManager.AddMapping("StompMode", new KeyMapping(InputKey.D1));

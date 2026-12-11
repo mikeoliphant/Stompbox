@@ -26,5 +26,25 @@ namespace Stompbox
             // Slider fills: a mid gray, apart from the dark unfilled track and from light plugin colors
             theme.AccentFill = new UIColor(120, 120, 120);
         }
+
+        /// <summary>
+        /// Stompbox's images in place of UILayout's: its dials (UILayout's <see cref="Knob"/>, with no highlight) and its
+        /// power lamps (<see cref="ToggleSwitch"/>, with a ring on hover). Called once the layout's images have loaded, as
+        /// loading them sets the theme's images.
+        /// </summary>
+        public static void ApplyImages(Layout layout)
+        {
+            UITheme theme = layout.Theme;
+
+            theme.KnobShadow = layout.GetImage("DialShadow");
+            theme.KnobBody = layout.GetImage("DialBody");
+            theme.KnobHighlight = null;
+            theme.KnobRing = layout.GetImage("DialRing");
+            theme.KnobPointer = layout.GetImage("DialPointer");
+
+            theme.ToggleSwitchOn = layout.GetImage("PowerOn");
+            theme.ToggleSwitchOff = layout.GetImage("PowerOff");
+            theme.ToggleSwitchRing = layout.GetImage("LampRing");
+        }
     }
 }

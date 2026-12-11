@@ -23,7 +23,7 @@
 		<ProjectReference Include="..\StompboxClient\StompboxAPI\StompboxAPI.csproj" />
 	</ItemGroup>
 
-	<!-- The images: UILayout's, AudioPlugSharpUILayout's and Stompbox's, in one set of sheets embedded here
+	<!-- The images: UILayout's and Stompbox's, in one set of sheets embedded here
 	     (MiniPluginLayout sets Layout.ImageAssembly) -->
 	<PropertyGroup>
 		<ImageSheetIncludeReferences>true</ImageSheetIncludeReferences>

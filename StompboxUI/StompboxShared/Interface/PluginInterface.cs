@@ -330,6 +330,12 @@ namespace Stompbox
         /// </summary>
         public const float DropDownWidth = 120;
 
+        // The dials (UILayout's Knob, with Stompbox's images from StompboxTheme): how far the pointer turns, the drag for
+        // the whole range (units), and how strongly the ring shows on hover and while dragging (of 255)
+        const float DialSweepDegrees = 286;
+        const float DialDragRange = 71;
+        const byte DialRingAlpha = 218;
+
         public IAudioPlugin Plugin { get; private set; }
         public Action ClickAction { get; set; }
 
@@ -494,18 +500,14 @@ namespace Stompbox
                 TextFont = Layout.Current.Theme.SmallFont,
             });
 
-            Dock controlDock = new Dock() { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center };
+            ControlArea controlDock = new ControlArea() { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Center };
             controlVStack.Children.Add(controlDock);
 
             if (parameter.ParameterType == EParameterType.Bool)
             {
-                PowerButton paramButton = new PowerButton()
-                {
-                    HorizontalAlignment = EHorizontalAlignment.Center,
-                    VerticalAlignment = EVerticalAlignment.Center,
-                };
+                ToggleSwitch paramButton = CreatePowerSwitch();
 
-                paramButton.PressAction = delegate
+                paramButton.ValueChanged = delegate
                 {
                     parameter.Value = paramButton.IsPressed ? 1 : 0;
                 };
@@ -514,7 +516,7 @@ namespace Stompbox
 
                 parameter.SetValue = delegate (float val)
                 {
-                    paramButton.SetPressed(val > 0);
+                    paramButton.Value = (val > 0) ? 1 : 0;
                 };
 
                 controlVStack.Children.Add(new UIElementWrapper()
@@ -526,19 +528,10 @@ namespace Stompbox
             }
             else if ((parameter.ParameterType == EParameterType.VSlider) || (parameter.ParameterType == EParameterType.Knob))
             {
-                UIFont valueFont = Layout.Current.Theme.SmallFont;
+                // Up and to the left of the control while it changes (placed by the control area), opaque
+                ValuePopup valuePopup = new ValuePopup() { Opacity = 1 };
 
-                valueFont.MeasureString(String.Format(parameter.ValueFormat, parameter.MinValue), out float minWidth, out float minHeight);
-                valueFont.MeasureString(String.Format(parameter.ValueFormat, parameter.MaxValue), out float maxWidth, out float maxHeight);
-
-                // Up and to the left of the control, as far as the widest value's text, so the control stays in view
-                ParameterValueDisplay valueDisplay = new ParameterValueDisplay()
-                {
-                    ValueFormat = parameter.ValueFormat,
-                    HorizontalAlignment = EHorizontalAlignment.Absolute,
-                    VerticalAlignment = EVerticalAlignment.Absolute,
-                    Margin = new LayoutPadding(-Math.Max(minWidth, maxWidth), -Math.Max(minHeight, maxHeight))
-                };
+                controlDock.Popup = valuePopup;
 
                 if (parameter.ParameterType == EParameterType.VSlider)
                 {
@@ -555,7 +548,7 @@ namespace Stompbox
                     {
                         parameter.Value = parameter.MinValue + ((parameter.MaxValue - parameter.MinValue) * (float)slider.Value);
 
-                        valueDisplay.SetValue(parameter.Value);
+                        ShowValue(valuePopup, parameter);
 
                         // Placed again: it was hidden, or its text is a different width
                         controlDock.UpdateContentLayout();
@@ -568,39 +561,47 @@ namespace Stompbox
                     };
 
                     controlDock.Children.Add(slider);
+                    controlDock.Control = slider;
                 }
                 else
                 {
-                    ParameterDial dial = new ParameterDial()
+                    // Black on light dials, white on dark ones (pointer, and the ring, shown only on hover and while
+                    // dragging); the shadow image untinted
+                    UIColor ringColor = ContrastColor;
+
+                    ringColor.A = DialRingAlpha;
+
+                    Knob dial = new Knob()
                     {
-                        MinValue = 0,
-                        MaxValue = 1,
-                        DefaultValue = parameter.GetNormalizedValue(parameter.DefaultValue)
+                        SweepDegrees = DialSweepDegrees,
+                        DragRange = DialDragRange,
+                        ShadowColor = UIColor.White,
+                        BodyColor = foregroundColor,
+                        PointerColor = ContrastColor,
+                        RingColor = UIColor.Transparent,
+                        ActiveRingColor = ringColor,
+                        DefaultValue = parameter.GetNormalizedValue(parameter.DefaultValue),
+                        Value = parameter.NormalizedValue
                     };
 
                     controlDock.Children.Add(dial);
+                    controlDock.Control = dial;
 
-                    dial.SetDialColor(foregroundColor);
-
-                    // Black on light dials, white on dark ones
-                    dial.SetPointerColor(ContrastColor);
-                    dial.SetRingColor(ContrastColor);
-
-                    dial.SetValue(parameter.NormalizedValue);
-
-                    dial.ValueChangedAction = delegate (float val)
+                    dial.ValueChanged = delegate
                     {
-                        parameter.NormalizedValue = val;
+                        parameter.NormalizedValue = (float)dial.Value;
 
-                        valueDisplay.SetValue(parameter.Value);
+                        ShowValue(valuePopup, parameter);
 
                         // Placed again: it was hidden, or its text is a different width
                         controlDock.UpdateContentLayout();
                     };
 
+                    // Not while the user drags it (the value they're setting comes back here too)
                     parameter.SetValue = delegate (float value)
                     {
-                        dial.SetValue(parameter.GetNormalizedValue(value));
+                        if (!dial.IsEditing)
+                            dial.Value = parameter.GetNormalizedValue(value);
                     };
 
                     if (parameter.CanSyncToHostBPM)
@@ -611,20 +612,21 @@ namespace Stompbox
                             {
                                 StompboxClient.Instance.SendCommand("SetParam " + Plugin.ID + " " + parameter.Name + " " + parameter.HostBPMSyncNumerator + "/" + parameter.HostBPMSyncDenominator);
 
+                                // Moves the dial too (SetValue)
                                 parameter.Value = ((60.0f / StompboxClient.Instance.BPM) * ((float)parameter.HostBPMSyncNumerator / (float)parameter.HostBPMSyncDenominator)) * 1000;
-                                dial.SetValue(parameter.Value);
                             }
                             else
                             {
                                 StompboxClient.Instance.SendCommand("SetParam " + Plugin.ID + " " + parameter.Name + " " + parameter.DefaultValue);
 
-                                dial.SetValue(parameter.GetNormalizedValue(parameter.DefaultValue));
+                                dial.Value = parameter.GetNormalizedValue(parameter.DefaultValue);
                             }
                         };
                     }
                 }
 
-                controlDock.Children.Add(valueDisplay);
+                // Over the control
+                controlDock.Children.Add(valuePopup);
             }
             else if (parameter.ParameterType == EParameterType.Power)
             {
@@ -651,27 +653,77 @@ namespace Stompbox
             return controlVStack;
         }
 
+        // How strongly the power lamps' ring shows on hover (of 255), as the dials'
+        const byte LampRingAlpha = 218;
+
+        /// <summary>
+        /// An on/off lamp (UILayout's ToggleSwitch, with Stompbox's lamp images from StompboxTheme), in the power lamp
+        /// green, with a white ring on its edge while the mouse is over it: white on every plugin, as the lamp's dark rim is
+        /// what it stands against.
+        /// </summary>
+        protected static ToggleSwitch CreatePowerSwitch()
+        {
+            UIColor ringColor = UIColor.White;
+
+            ringColor.A = LampRingAlpha;
+
+            return new ToggleSwitch()
+            {
+                OnColor = PowerLamp.Color,
+                HoverRingColor = ringColor
+            };
+        }
+
+        // The value popups showing, held and faded by UpdateValuePopups (plugin interfaces are made again as the UI
+        // reloads, so only the shown ones are kept)
+        static List<ValuePopup> shownPopups = new List<ValuePopup>();
+
+        // A parameter's value in its popup, after a change from its control
+        static void ShowValue(ValuePopup popup, PluginParameter parameter)
+        {
+            popup.Text.Clear();
+            popup.Text.AppendFormat(parameter.ValueFormat, parameter.Value);
+
+            popup.Show();
+
+            if (!shownPopups.Contains(popup))
+                shownPopups.Add(popup);
+        }
+
+        /// <summary>Holds, fades and hides the value popups showing. Call each frame.</summary>
+        public static void UpdateValuePopups()
+        {
+            for (int i = shownPopups.Count - 1; i >= 0; i--)
+            {
+                ValuePopup popup = shownPopups[i];
+
+                popup.Update();
+
+                if (!popup.Visible)
+                    shownPopups.RemoveAt(i);
+            }
+        }
+
+        // The room under a parameter's name: a Dock that places the value popup (if any) up and to the left of the control
+        // after laying out (the popup, placed absolutely, doesn't count in its size)
+        class ControlArea : Dock
+        {
+            public UIElement Control { get; set; }
+            public ValuePopup Popup { get; set; }
+
+            public override void UpdateContentLayout()
+            {
+                base.UpdateContentLayout();
+
+                if ((Popup != null) && (Control != null) && Popup.Visible)
+                    Popup.PlaceBy(Control.LayoutBounds, this);
+            }
+        }
+
         protected UIElement CreateEnumControl(PluginParameter parameter)
         {
-            DropDown<int> dropDown = new DropDown<int>
-            {
-                DesiredWidth = DropDownWidth,
-                HorizontalAlignment = EHorizontalAlignment.Stretch,
-                VerticalAlignment = EVerticalAlignment.Top
-            };
-
-            dropDown.SetItems(parameter.EnumValues.Select((value, index) => (value, index)), (int)parameter.Value);
-
-            dropDown.SelectAction = delegate
-            {
-                parameter.Value = dropDown.Value;
-            };
-
-            parameter.SetValue = delegate (float val)
-            {
-            };
-
-            return dropDown;
+            // The choices are the enum's names, the value the chosen one's index
+            return CreateChoiceControl(parameter, parameter.EnumValues ?? Array.Empty<string>(), 0, EVerticalAlignment.Top);
         }
 
         protected UIElement CreateFileControl(PluginParameter parameter)
@@ -704,21 +756,35 @@ namespace Stompbox
             int min = (int)parameter.MinValue;
             int max = (int)parameter.MaxValue;
 
+            // The choices are the numbers from min to max
+            string[] names = Enumerable.Range(min, (max - min) + 1).Select(i => i.ToString()).ToArray();
+
+            return CreateChoiceControl(parameter, names, min, EVerticalAlignment.Center);
+        }
+
+        // A drop-down of named choices, choice i setting the parameter to first + i, and following the parameter's value
+        // when it changes elsewhere (choosing an item and following don't loop: SelectIndex reports nothing). A
+        // DropDown<int> of the indexes, not UILayout's ChoiceDropDown: the parameter is a choice, not a 0-1 value.
+        DropDown<int> CreateChoiceControl(PluginParameter parameter, IReadOnlyList<string> names, int first,
+            EVerticalAlignment verticalAlignment)
+        {
             DropDown<int> dropDown = new DropDown<int>
             {
                 DesiredWidth = DropDownWidth,
-                HorizontalAlignment = EHorizontalAlignment.Stretch
+                HorizontalAlignment = EHorizontalAlignment.Stretch,
+                VerticalAlignment = verticalAlignment
             };
 
-            dropDown.SetItems(Enumerable.Range(min, (max - min) + 1).Select(i => (i.ToString(), i)), (int)parameter.Value - min);
+            dropDown.SetItems(names.Select((name, index) => (name, index)), (int)parameter.Value - first);
 
             dropDown.SelectAction = delegate
             {
-                parameter.Value = dropDown.Value;
+                parameter.Value = first + dropDown.SelectedIndex;
             };
 
-            parameter.SetValue = delegate (float val)
+            parameter.SetValue = delegate (float value)
             {
+                dropDown.SelectIndex((int)value - first);
             };
 
             return dropDown;
@@ -1009,13 +1075,11 @@ namespace Stompbox
 
             UpdateControlDisplay();
 
-            PowerButton powerButton = new PowerButton()
-            {
-                HorizontalAlignment = EHorizontalAlignment.Center,
-                VerticalAlignment = EVerticalAlignment.Bottom,
-            };
+            ToggleSwitch powerButton = CreatePowerSwitch();
 
-            powerButton.PressAction = delegate
+            powerButton.VerticalAlignment = EVerticalAlignment.Bottom;
+
+            powerButton.ValueChanged = delegate
             {
                 PowerButtonPressed(powerButton.IsPressed);
             };
@@ -1023,7 +1087,7 @@ namespace Stompbox
             powerButton.SetPressed(Plugin.Enabled);
             Plugin.SetEnabled = delegate (bool enabled)
             {
-                powerButton.SetPressed(enabled);
+                powerButton.Value = enabled ? 1 : 0;
             };
 
             dock.Children.Add(powerButton);
@@ -1352,7 +1416,7 @@ namespace Stompbox
 
             foreach (UIElement child in dock.Children)
             {
-                if (child is PowerButton lamp)
+                if (child is ToggleSwitch lamp)
                     lamp.GetSize(out _, out lampHeight);
             }
 
@@ -1370,122 +1434,6 @@ namespace Stompbox
             levelDisplay.SetValue(Plugin.GetParameter("Level").Value);
 
             base.DrawContents();
-        }
-    }
-
-    /// <summary>
-    /// A parameter's value over its control while it changes, in a small frame: held for a moment after the last
-    /// change, then faded out. The element holding it lays it out again after <see cref="SetValue"/> (it was hidden,
-    /// or its text is a different width), and <see cref="UpdateShown"/> runs each frame.
-    /// </summary>
-    public class ParameterValueDisplay : Frame
-    {
-        // The displays showing, held and faded by UpdateShown (drawing skips them outside the dirty area)
-        static List<ParameterValueDisplay> shown = new List<ParameterValueDisplay>();
-
-        public float HoldSeconds { get; set; } = 0.25f;
-        public float FadeSeconds { get; set; } = 0.25f;
-        public string ValueFormat { get; set; } = "0.0";
-
-        float visibleSeconds = 0;
-        StringBuilderTextBlock textBlock;
-        double value = double.MinValue;
-
-        public ParameterValueDisplay()
-        {
-            Visible = false;
-
-            HorizontalAlignment = EHorizontalAlignment.Center;
-            VerticalAlignment = EVerticalAlignment.Center;
-
-            textBlock = new StringBuilderTextBlock
-            {
-                TextFont = Layout.Current.Theme.SmallFont,
-                HorizontalAlignment = EHorizontalAlignment.Center,
-                VerticalAlignment = EVerticalAlignment.Center
-            };
-
-            Content = textBlock;
-
-            SetOpacity(1);
-        }
-
-        /// <summary>Holds, fades and hides the displays showing. Call each frame.</summary>
-        public static void UpdateShown()
-        {
-            for (int i = shown.Count - 1; i >= 0; i--)
-            {
-                if (!shown[i].Update())
-                    shown.RemoveAt(i);
-            }
-        }
-
-        public void SetValue(double value)
-        {
-            if (value != this.value)
-            {
-                this.value = value;
-
-                textBlock.StringBuilder.Clear();
-                textBlock.StringBuilder.AppendFormat(ValueFormat, value);
-            }
-
-            if (!Visible)
-            {
-                Visible = true;
-
-                shown.Add(this);
-            }
-
-            visibleSeconds = 0;
-
-            SetOpacity(1);
-        }
-
-        // False once hidden
-        bool Update()
-        {
-            if (!Visible)
-                return false;
-
-            visibleSeconds += Layout.Current.SecondsElapsed;
-
-            if (visibleSeconds <= HoldSeconds)
-                return true;
-
-            if (visibleSeconds > (HoldSeconds + FadeSeconds))
-            {
-                Visible = false;
-
-                Layout.Current.AddDirtyRect(LayoutBounds);
-
-                return false;
-            }
-
-            SetOpacity(MathUtil.Saturate(1.0f - ((visibleSeconds - HoldSeconds) / FadeSeconds)));
-
-            return true;
-        }
-
-        void SetOpacity(float opacity)
-        {
-            UITheme theme = Layout.Current.Theme;
-
-            byte alpha = (byte)(255 * opacity);
-
-            // Black on white, to stand out over the plugins and the background
-            FillColor = WithAlpha(UIColor.White, alpha);
-            BorderColor = WithAlpha(theme.Border, alpha);
-            textBlock.TextColor = WithAlpha(UIColor.Black, alpha);
-
-            Layout.Current.AddDirtyRect(LayoutBounds);
-        }
-
-        static UIColor WithAlpha(UIColor color, byte alpha)
-        {
-            color.A = alpha;
-
-            return color;
         }
     }
 
@@ -1729,206 +1677,6 @@ namespace Stompbox
         }
     }
 
-    /// <summary>
-    /// A dial in a plugin's color: a body (tinted) with a shadow under it and a pointer over it. Dragged up and down.
-    /// </summary>
-    public class ParameterDial : Dock
-    {
-        // Units of vertical drag for the whole range
-        const float DragRange = 71;
-
-        public float MinValue { get; set; }
-        public float MaxValue { get; set; }
-        public float DefaultValue { get; set; }
-        public Action<float> ValueChangedAction { get; set; }
-
-        ImageElement body;
-        ImageElement ring;
-        RotatingImageElement pointer;
-        UIColor ringColor = UIColor.White;
-        float currentValue;
-
-        public ParameterDial()
-        {
-            MinValue = 0;
-            MaxValue = 1;
-            DefaultValue = 0.5f;
-
-            Children.Add(new ImageElement("DialShadow") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center });
-
-            body = new ImageElement("DialBody") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center };
-            Children.Add(body);
-
-            // Shown on hover and while dragging (transparent otherwise: a hidden element isn't laid out)
-            ring = new ImageElement("DialRing") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center };
-            Children.Add(ring);
-
-            pointer = new RotatingImageElement("DialPointer") { HorizontalAlignment = EHorizontalAlignment.Center, VerticalAlignment = EVerticalAlignment.Center, Color = UIColor.Black };
-            Children.Add(pointer);
-
-            UpdateRing();
-
-            SetValue(DefaultValue);
-        }
-
-        public void SetDialColor(UIColor color)
-        {
-            body.Color = color;
-        }
-
-        public void SetPointerColor(UIColor color)
-        {
-            pointer.Color = color;
-        }
-
-        /// <summary>The highlight ring's color: one that stands out on the body (light on dark dials, dark on light).</summary>
-        public void SetRingColor(UIColor color)
-        {
-            ringColor = color;
-
-            UpdateRing();
-        }
-
-        public override void HandleMouseOverChanged(bool isOver, in System.Numerics.Vector2 lastPosition, in System.Numerics.Vector2 position)
-        {
-            UpdateRing();
-        }
-
-        // How strongly the ring shows (of 255)
-        const byte RingAlpha = 218;
-
-        // The ring shows, faintly, while the mouse is over the dial or it's being dragged (a changed color is redrawn)
-        void UpdateRing()
-        {
-            UIColor color = ringColor;
-
-            color.A = (IsMouseOver || HaveTouchCapture) ? RingAlpha : (byte)0;
-
-            ring.Color = color;
-        }
-
-        public void SetValue(float value)
-        {
-            currentValue = MathUtil.Clamp(value, MinValue, MaxValue);
-
-            float val = (currentValue - MinValue) / (MaxValue - MinValue);
-
-            float maxAngle = 143;
-
-            float angle = -maxAngle + (val * maxAngle * 2);
-
-            pointer.Rotation = MathUtil.ToRadians(angle);
-        }
-
-        // A drag moves the value from an anchor: re-anchored when fine adjustment (Shift or Ctrl) starts or stops
-        float anchorValue;
-        float anchorY;
-        bool anchorFine;
-
-        public override bool HandleTouch(in Touch touch)
-        {
-            switch (touch.TouchState)
-            {
-                case ETouchState.Pressed:
-                    CaptureTouch(touch);
-
-                    anchorValue = currentValue;
-                    anchorY = touch.Position.Y;
-                    anchorFine = ControlInput.IsFine;
-
-                    UpdateRing();
-                    break;
-                case ETouchState.Moved:
-                case ETouchState.Held:
-                    if (HaveTouchCapture)
-                    {
-                        bool fine = ControlInput.IsFine;
-
-                        // Fine pressed or released mid-drag: go on from here at the new speed
-                        if (fine != anchorFine)
-                        {
-                            anchorValue = currentValue;
-                            anchorY = touch.Position.Y;
-                            anchorFine = fine;
-                        }
-
-                        float delta = anchorY - touch.Position.Y;
-
-                        if (fine)
-                            delta *= ControlInput.FineScale;
-
-                        float range = MaxValue - MinValue;
-
-                        float newValue = anchorValue + ((delta * range) / DragRange);
-
-                        newValue = MathUtil.Clamp(newValue, MinValue, MaxValue);
-
-                        SetValue(newValue);
-
-                        if (ValueChangedAction != null)
-                            ValueChangedAction(newValue);
-                    }
-                    break;
-                case ETouchState.Released:
-                case ETouchState.Invalid:
-                    ReleaseTouch();
-
-                    UpdateRing();
-                    break;
-                default:
-                    break;
-            }
-
-            if (IsDoubleTap(touch, this))
-            {
-                SetValue(DefaultValue);
-
-                if (ValueChangedAction != null)
-                    ValueChangedAction(DefaultValue);
-            }
-
-            return true;
-        }
-
-        public override bool HandleMouseWheel(int delta)
-        {
-            if (!HaveTouchCapture)
-                Step(delta);
-
-            return true;
-        }
-
-        // The arrow keys while hovered, as wheel notches
-        public override bool HandleMouseOverInput(InputManager inputManager)
-        {
-            int notches = ControlInput.KeyNotches(inputManager);
-
-            if (notches == 0)
-                return false;
-
-            if (!HaveTouchCapture)
-                Step(notches * 120);
-
-            return true;
-        }
-
-        // A wheel or key change: as UILayout's controls (ControlInput: a notch is 2%, Shift for fine)
-        void Step(int delta)
-        {
-            float range = MaxValue - MinValue;
-
-            float newValue = MinValue + (range * (float)ControlInput.WheelValue((currentValue - MinValue) / range, delta));
-
-            if (newValue == currentValue)
-                return;
-
-            SetValue(newValue);
-
-            if (ValueChangedAction != null)
-                ValueChangedAction(newValue);
-        }
-    }
-
     /// <summary>The power lamps' color (their images are gray, tinted with it).</summary>
     public static class PowerLamp
     {
@@ -1996,57 +1744,6 @@ namespace Stompbox
             shown.A = IsMouseOver ? HoverAlpha : IdleAlpha;
 
             image.Color = shown;
-        }
-    }
-
-    /// <summary>An on/off lamp switch, with a ring on its edge while the mouse is over it (as a dial's).</summary>
-    public class PowerButton : Button
-    {
-        // How strongly the ring shows (of 255), as the dial's
-        const byte RingAlpha = 218;
-
-        // A ring for each state's element (an element has one parent)
-        ImageElement pressedRing;
-        ImageElement unpressedRing;
-
-        public PowerButton()
-        {
-            PressedElement = Lamp("PowerOn", out pressedRing);
-            UnpressedElement = Lamp("PowerOff", out unpressedRing);
-
-            IsToggleButton = true;
-
-            UpdateRing();
-        }
-
-        // The lamp image with its ring over it
-        static UIElement Lamp(string imageName, out ImageElement ring)
-        {
-            Dock lamp = new Dock();
-
-            lamp.Children.Add(new ImageElement(imageName) { Color = PowerLamp.Color });
-            lamp.Children.Add(ring = new ImageElement("LampRing"));
-
-            return lamp;
-        }
-
-        public override void HandleMouseOverChanged(bool isOver, in System.Numerics.Vector2 lastPosition, in System.Numerics.Vector2 position)
-        {
-            base.HandleMouseOverChanged(isOver, lastPosition, position);
-
-            UpdateRing();
-        }
-
-        // Shown while the mouse is over the lamp (a changed color is redrawn). White on every plugin: the lamp's dark
-        // rim is what it stands against.
-        void UpdateRing()
-        {
-            UIColor color = UIColor.White;
-
-            color.A = IsMouseOver ? RingAlpha : (byte)0;
-
-            pressedRing.Color = color;
-            unpressedRing.Color = color;
         }
     }
 

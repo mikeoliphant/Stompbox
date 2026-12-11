@@ -4,7 +4,7 @@
     Stompbox's effects written for SymDsp, and the generator that writes their C++ headers into
     stompbox-stomps/SymDsp. Only run to regenerate; the native build uses the committed headers.
 
-    Uses the SymDsp submodule (Dependencies/SymDsp; it needs its own Dependencies/ComputerAlgebra submodule).
+    Uses the SymDsp submodule (Dependencies/SymDsp; none of its own submodules are needed).
     To generate with another checkout, such as one you're changing, pass -p:SymDspPath=<path to it>.
   -->
 

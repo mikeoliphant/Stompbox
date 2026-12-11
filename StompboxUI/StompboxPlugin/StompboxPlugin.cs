@@ -9,9 +9,18 @@ namespace Stompbox
     {
         public StompboxAPI.APIClient StompboxClient { get; private set; }
 
+        // Transpose, in semitones: a host parameter (also set by its MIDI controller) that goes to the engine as that same
+        // controller, so a preset's MIDI map (MapController) decides what it moves: a pitch shifter's shift, -12 to 12.
+        const int TransposeController = 20;
+        const double TransposeMin = -12;
+        const double TransposeMax = 12;
+
         FloatAudioIOPort monoInput;
         FloatAudioIOPort monoOutput;
         StompboxLayout layout;
+        AudioPluginParameter transposeParameter;
+        int sentTranspose = int.MinValue;
+        bool wasPresetLoading;
 
         public StompboxPlugin()
         {
@@ -24,6 +33,9 @@ namespace Stompbox
             PluginVersion = typeof(StompboxPlugin).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
             LegacyPluginID = 0x43D53D93648B49CA;
+
+            // For Transpose's MIDI controller
+            HasMidiInput = true;
 
             EditorWidth = 1100;
             EditorHeight = 623;
@@ -42,6 +54,21 @@ namespace Stompbox
 
             InputPorts = new AudioIOPort[] { monoInput = new FloatAudioIOPort("Mono Input", EAudioChannelConfiguration.Mono) };
             OutputPorts = new AudioIOPort[] { monoOutput = new FloatAudioIOPort("Mono Output", EAudioChannelConfiguration.Mono) };
+
+            // Continuous, rounded where it's used: a controller's value then lands on the semitone a sender aiming at
+            // -12 to 12 linearly means (as ChartPlayer's tuning shift does)
+            transposeParameter = new AudioPluginParameter
+            {
+                ID = "transpose",
+                Name = "Transpose",
+                MinValue = TransposeMin,
+                MaxValue = TransposeMax,
+                DefaultValue = 0,
+                ValueFormat = "{0:0}st"
+            };
+
+            AddParameter(transposeParameter);
+            AddMidiControllerMapping(transposeParameter, TransposeController);
 
             StompboxAPI.APIClient.DebugAction = Debug;
 
@@ -172,6 +199,32 @@ namespace Stompbox
             UpdateUI();
         }
 
+        // Sends Transpose to the engine as its controller when it changes, and again once a preset has loaded (the preset
+        // brings its own value for what the controller moves). Never while a preset loads: its MIDI map is being replaced.
+        void UpdateTranspose()
+        {
+            bool presetLoading = StompboxClient.IsPresetLoading;
+
+            if (!presetLoading)
+            {
+                int semitones = (int)Math.Round(transposeParameter.ProcessValue);
+
+                if ((semitones != sentTranspose) || wasPresetLoading)
+                {
+                    int value = (int)Math.Round((semitones - TransposeMin) * 127 / (TransposeMax - TransposeMin));
+
+                    // Mapped in the preset: the engine changed a parameter itself, which the interface only shows once it's
+                    // built again (as after a preset change)
+                    if (StompboxClient.HandleMidiCommand(0xB0, TransposeController, value))
+                        StompboxClient.NeedUIReload = true;
+
+                    sentTranspose = semitones;
+                }
+            }
+
+            wasPresetLoading = presetLoading;
+        }
+
         void SendMidiCommand(int midiCommand, int midiData1, int midiData2)
         {
             Logger.Log("Send midi: " + midiCommand + " " + midiData1 + " " + midiData2);
@@ -189,6 +242,11 @@ namespace Stompbox
 
         public override void Process()
         {
+            // The host's events: Transpose's changes
+            Host.ProcessAllEvents();
+
+            UpdateTranspose();
+
             StompboxClient.Process(((float**)monoInput.GetAudioBufferPtrs())[0], ((float**)monoOutput.GetAudioBufferPtrs())[0], monoInput.CurrentBufferSize);
         }
     }

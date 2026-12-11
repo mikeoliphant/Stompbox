@@ -22,9 +22,19 @@ namespace MiniPlugins
         {
             base.SetHost(host);
 
+            StompboxTheme.ApplyImages(this);
+
             Host.InactiveSleepTime = TimeSpan.Zero;
 
             RootUIElement = new MiniPluginInterface();
+        }
+
+        public override void Update(float secondsElapsed)
+        {
+            base.Update(secondsElapsed);
+
+            // The value popups fade after a change
+            PluginInterfaceBase.UpdateValuePopups();
         }
     }
 }

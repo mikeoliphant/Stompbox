@@ -73,6 +73,18 @@ namespace StompboxAPI
             processor.StartServer();
         }
 
+        /// <summary>Whether the engine is loading a preset.</summary>
+        public bool IsPresetLoading
+        {
+            get { return processor.IsPresetLoading; }
+        }
+
+        /// <summary>A MIDI message for the engine (its MIDI modes and CC map). Returns whether it was used.</summary>
+        public bool HandleMidiCommand(int midiCommand, int midiData1, int midiData2)
+        {
+            return processor.HandleMidiCommand(midiCommand, midiData1, midiData2);
+        }
+
         public override void UpdatePresets()
         {
             needPresetLoad = false;

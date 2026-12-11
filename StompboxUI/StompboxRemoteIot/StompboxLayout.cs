@@ -22,6 +22,8 @@ namespace Stompbox
 
             LoadImages();
 
+            StompboxTheme.ApplyImages(this);
+
             InterfaceBase.SetInterfaceType(InterfaceBase.InterfaceType);
         }
 
