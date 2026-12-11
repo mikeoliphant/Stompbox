@@ -1059,14 +1059,7 @@ namespace Stompbox
                 Text = "Plugin Info",
                 AfterCloseAction = delegate
                 {
-                    string info = Plugin.Name + ": " + Plugin.Description + "\n\n\n";
-
-                    foreach (PluginParameter param in Plugin.Parameters)
-                    {
-                        info += param.Name + ": " + param.Description + "\n\n";
-                    }
-
-                    Layout.Current.ShowContinuePopup(new TextBlock(info) { Margin = new LayoutPadding(9) });
+                    Layout.Current.ShowContinuePopup(CreatePluginInfo(Plugin));
                 }
             });
 
@@ -1236,6 +1229,85 @@ namespace Stompbox
                     dock.Children.Add(menuButton);
                 }
             }
+        }
+
+        // The plugin info popup's spacing (the text in the small font as ChartPlayer's help, the titles in the regular one)
+        const float InfoNameSpacing = 18;
+        const float InfoSectionSpacing = 14;
+        const float InfoRowSpacing = 1;
+
+        /// <summary>
+        /// The plugin info popup's contents, styled as ChartPlayer's help: the plugin's name and description, then a
+        /// "Parameters" heading in the accent color, with each parameter's name (in a column as wide as the widest) and
+        /// its description muted.
+        /// </summary>
+        static UIElement CreatePluginInfo(IAudioPlugin plugin)
+        {
+            UITheme theme = Layout.Current.Theme;
+
+            VerticalStack contents = new VerticalStack()
+            {
+                ChildSpacing = InfoSectionSpacing,
+                Margin = new LayoutPadding(9)
+            };
+
+            VerticalStack header = new VerticalStack();
+            contents.Children.Add(header);
+
+            header.Children.Add(InfoText(plugin.Name, theme.Text, theme.Font));
+            header.Children.Add(InfoText(plugin.Description, theme.MutedText));
+
+            VerticalStack parameters = new VerticalStack()
+            {
+                ChildSpacing = InfoRowSpacing
+            };
+            contents.Children.Add(parameters);
+
+            parameters.Children.Add(InfoText("Parameters", theme.Accent, theme.Font));
+
+            List<TextBlock> names = new List<TextBlock>();
+
+            foreach (PluginParameter parameter in plugin.Parameters)
+            {
+                HorizontalStack row = new HorizontalStack()
+                {
+                    ChildSpacing = InfoNameSpacing
+                };
+
+                TextBlock name = InfoText(parameter.Name, theme.Text);
+
+                names.Add(name);
+                row.Children.Add(name);
+
+                row.Children.Add(InfoText(parameter.Description, theme.MutedText));
+
+                parameters.Children.Add(row);
+            }
+
+            // The descriptions line up after the widest name
+            float nameWidth = 0;
+
+            foreach (TextBlock name in names)
+            {
+                name.GetSize(out float width, out _);
+
+                nameWidth = Math.Max(nameWidth, width);
+            }
+
+            foreach (TextBlock name in names)
+                name.DesiredWidth = nameWidth;
+
+            return contents;
+        }
+
+        // In the small font unless given another (the titles take the regular one)
+        static TextBlock InfoText(string text, UIColor color, UIFont font = null)
+        {
+            return new TextBlock(text)
+            {
+                TextColor = color,
+                TextFont = font ?? Layout.Current.Theme.SmallFont
+            };
         }
 
         protected virtual void PowerButtonPressed(bool pressed)
