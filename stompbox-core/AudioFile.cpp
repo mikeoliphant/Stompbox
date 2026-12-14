@@ -1,7 +1,10 @@
+#include <algorithm>
 #include <iostream>
+#include <span>
 #include <vector>
 #include "AudioFile.h"
 #include "AudioDecode/Decoder.h"
+#include "AudioDecode/WavWriter.h"
 #include "AudioDsp/Resampler.h"
 
 AudioFileReader::AudioFileReader(const std::filesystem::path& path, const uint32_t desiredSampleRate, const AudioFileChannels channelMode)
@@ -90,28 +93,20 @@ AudioFileReader::AudioFileReader(const std::filesystem::path& path, const uint32
 
 
 WaveWriter::WaveWriter(int sampleRate, size_t recordSeconds)
+	: recording(recordSeconds * (size_t)sampleRate)
 {
 	this->sampleRate = sampleRate;
 	this->recordSeconds = recordSeconds;
 
-	waveDataSize = (size_t)(recordSeconds * sampleRate * 3);
-
-	waveData = new char[waveDataSize];
-
 	ResetRecording();
 };
-
-WaveWriter::~WaveWriter()
-{
-	delete[] waveData;
-}
 
 float WaveWriter::GetRecordSeconds()
 {
 	if (recordIsFull)
 		return (float)recordSeconds;
 
-	return ((float)recordPos / (float)waveDataSize) * recordSeconds;
+	return ((float)recordPos / (float)recording.size()) * recordSeconds;
 }
 
 void WaveWriter::ResetRecording()
@@ -133,13 +128,9 @@ void WaveWriter::AddSamples(float* samples, size_t numSamples)
 
 	for (size_t i = 0; i < numSamples; i++)
 	{
-		int32_t intSample = (int32_t)(samples[i] * INT32_MAX);
+		recording[pos++] = samples[i];
 
-		waveData[pos++] = ((intSample >> 8) & 0xff);
-		waveData[pos++] = ((intSample >> 16) & 0xff);
-		waveData[pos++] = ((intSample >> 24) & 0xff);
-
-		if (pos == waveDataSize)
+		if (pos == recording.size())
 		{
 			recordIsFull = true;
 
@@ -152,51 +143,26 @@ void WaveWriter::AddSamples(float* samples, size_t numSamples)
 
 void WaveWriter::WriteToFile(const std::filesystem::path& path)
 {
-	WaveHeader waveHeader;
+	size_t pos = recordPos;
+	size_t numSamples = recordIsFull ? recording.size() : pos;
 
-	size_t recordDataSize;
+	std::cout << "AudioFileRecorder saving " << numSamples << " samples" << std::endl;
 
+	// A full recording wrapped around: the oldest sample first (the recording is reset after saving)
 	if (recordIsFull)
-		recordDataSize = waveDataSize;
-	else
+		std::rotate(recording.begin(), recording.begin() + pos, recording.end());
+
+	try
 	{
-		recordDataSize = recordPos;
+		AudioDecode::WriteWav(path, std::span<const float>(recording.data(), numSamples), (uint32_t)sampleRate, 1,
+			AudioDecode::WavSampleFormat::Int24);
 	}
-
-	std::cout << "AudioFileRecorder saving " << recordDataSize << " bytes" << std::endl;
-
-	memcpy((char*)waveHeader.fmt, "fmt ", 4);
-	waveHeader.Subchunk1Size = 16;
-	waveHeader.AudioFormat = 1;
-	waveHeader.NumOfChan = 1;
-	waveHeader.SamplesPerSec = sampleRate;
-	waveHeader.blockAlign = 3;
-	waveHeader.bytesPerSec = sampleRate * waveHeader.blockAlign;
-	waveHeader.bitsPerSample = 3 * 8;
-
-
-	memcpy((char*)waveHeader.RIFF, "RIFF", 4);
-	memcpy((char*)waveHeader.WAVE, "WAVE", 4);
-
-	waveHeader.ChunkSize = (uint32_t)(36 + recordDataSize);
-
-	std::ofstream waveFile;
-
-	waveFile.open(path, std::ios::trunc | std::ios::binary);
-
-	waveFile.write((char*)&waveHeader, sizeof(waveHeader));
-
-	waveFile.write("data", 4);
-	waveFile.write((char*)&recordDataSize, 4);
-
-	if (recordIsFull)
+	catch (const std::exception& error)
 	{
-		waveFile.write(waveData + recordPos, (std::streamsize)waveDataSize - recordPos);
+		std::cout << "AudioFileRecorder save failed: " << error.what() << std::endl;
+
+		return;
 	}
-
-	waveFile.write(waveData, recordPos);
-
-	waveFile.close();
 
 	std::cout << "AudioFileRecorder save finished" << std::endl;
 }
