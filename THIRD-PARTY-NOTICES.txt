@@ -186,8 +186,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ===============================================================================
-dr_wav (in AudioDecode, deps/dr_libs)
+dr_wav and dr_mp3 (in AudioDecode, deps/dr_libs)
 https://github.com/mackron/dr_libs
 ===============================================================================
 
-dr_wav is public domain (or MIT No Attribution, at your choice): no notice is required. Credited with thanks.
+dr_wav and dr_mp3 are public domain (or MIT No Attribution, at your choice): no notice is required. Credited with
+thanks. dr_mp3 is based on minimp3 (https://github.com/lieff/minimp3, CC0 1.0), also credited with thanks.
