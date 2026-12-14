@@ -49,8 +49,9 @@ public:
 private:
 	int sampleRate;
 	size_t recordSeconds;
-	std::vector<float> recording;	// A ring buffer: once full, the oldest sample is at recordPos
-	size_t recordPos;
+	// 24-bit samples (3 bytes each, little-endian) in a ring buffer: once full, the oldest sample is at recordPos
+	std::vector<uint8_t> recording;
+	size_t recordPos;	// In samples
 	bool recordIsFull = false;
 	bool needReset = false;
 };

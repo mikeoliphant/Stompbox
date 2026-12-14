@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <span>
 #include <vector>
@@ -92,8 +93,30 @@ AudioFileReader::AudioFileReader(const std::filesystem::path& path, const uint32
 };
 
 
+namespace
+{
+
+// A sample as 24-bit, as AudioDecode's Int24 WAV writing does it: scaled by 2^23, rounded, clipped
+int32_t ToInt24(float sample)
+{
+	if (std::isnan(sample))
+		return 0;
+
+	float scaled = sample * 8388608.0f;
+
+	if (scaled >= 8388607.0f)
+		return 8388607;
+
+	if (scaled <= -8388608.0f)
+		return -8388608;
+
+	return (int32_t)std::lrint(scaled);
+}
+
+}
+
 WaveWriter::WaveWriter(int sampleRate, size_t recordSeconds)
-	: recording(recordSeconds * (size_t)sampleRate)
+	: recording(recordSeconds * (size_t)sampleRate * 3)
 {
 	this->sampleRate = sampleRate;
 	this->recordSeconds = recordSeconds;
@@ -106,7 +129,7 @@ float WaveWriter::GetRecordSeconds()
 	if (recordIsFull)
 		return (float)recordSeconds;
 
-	return ((float)recordPos / (float)recording.size()) * recordSeconds;
+	return ((float)recordPos / (float)(recording.size() / 3)) * recordSeconds;
 }
 
 void WaveWriter::ResetRecording()
@@ -125,12 +148,18 @@ void WaveWriter::AddSamples(float* samples, size_t numSamples)
 	}
 
 	size_t pos = recordPos;	// Make a copy in case recordPos gets changed while we're writing
+	size_t size = recording.size() / 3;
 
 	for (size_t i = 0; i < numSamples; i++)
 	{
-		recording[pos++] = samples[i];
+		int32_t value = ToInt24(samples[i]);
+		uint8_t* bytes = recording.data() + (pos * 3);
 
-		if (pos == recording.size())
+		bytes[0] = (uint8_t)value;
+		bytes[1] = (uint8_t)(value >> 8);
+		bytes[2] = (uint8_t)(value >> 16);
+
+		if (++pos == size)
 		{
 			recordIsFull = true;
 
@@ -144,18 +173,25 @@ void WaveWriter::AddSamples(float* samples, size_t numSamples)
 void WaveWriter::WriteToFile(const std::filesystem::path& path)
 {
 	size_t pos = recordPos;
-	size_t numSamples = recordIsFull ? recording.size() : pos;
+	size_t size = recording.size() / 3;
+	bool isFull = recordIsFull;
 
-	std::cout << "AudioFileRecorder saving " << numSamples << " samples" << std::endl;
-
-	// A full recording wrapped around: the oldest sample first (the recording is reset after saving)
-	if (recordIsFull)
-		std::rotate(recording.begin(), recording.begin() + pos, recording.end());
+	std::cout << "AudioFileRecorder saving " << (isFull ? size : pos) << " samples" << std::endl;
 
 	try
 	{
-		AudioDecode::WriteWav(path, std::span<const float>(recording.data(), numSamples), (uint32_t)sampleRate, 1,
-			AudioDecode::WavSampleFormat::Int24);
+		AudioDecode::WavFileWriter writer(path, (uint32_t)sampleRate, 1, AudioDecode::WavSampleFormat::Int24);
+
+		// The buffer is already the file's 24-bit samples. A full recording wrapped around: the oldest samples, from pos
+		// to the end, then the start up to pos.
+		std::span<const uint8_t> bytes(recording);
+
+		if (isFull)
+			writer.WriteRaw(bytes.subspan(pos * 3));
+
+		writer.WriteRaw(bytes.subspan(0, pos * 3));
+
+		writer.Close();
 	}
 	catch (const std::exception& error)
 	{
