@@ -10,15 +10,25 @@
 	<Import Project="..\StompboxAPIBase\StompboxAPIBase.projitems" Label="Shared" />
 
 	<!-- The engine, built with CMake in the repository's build folder: Visual Studio puts it in a folder per
-	     configuration, a single-configuration generator (Linux, -DCMAKE_BUILD_TYPE=Release) straight in stompbox-capi -->
+	     configuration, a single-configuration generator (Linux, -DCMAKE_BUILD_TYPE=Release) straight in stompbox-capi.
+	     The release packages also have a build for AVX2 (package.yml), configured with -DUSE_NATIVE_ARCH=ON in
+	     build/avx2 and copied as stompbox-capi-avx2 when it's there; StompboxLibrary picks one at run time. -->
 	<ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
 		<None Include="..\..\..\build\stompbox-capi\$(Configuration)\stompbox-capi.dll" Link="stompbox-capi.dll">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\..\..\build\avx2\stompbox-capi\$(Configuration)\stompbox-capi.dll" Link="stompbox-capi-avx2.dll"
+			Condition="Exists('..\..\..\build\avx2\stompbox-capi\$(Configuration)\stompbox-capi.dll')">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>
 
 	<ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
 		<None Include="..\..\..\build\stompbox-capi\libstompbox-capi.so" Link="libstompbox-capi.so">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\..\..\build\avx2\stompbox-capi\libstompbox-capi.so" Link="libstompbox-capi-avx2.so"
+			Condition="Exists('..\..\..\build\avx2\stompbox-capi\libstompbox-capi.so')">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>

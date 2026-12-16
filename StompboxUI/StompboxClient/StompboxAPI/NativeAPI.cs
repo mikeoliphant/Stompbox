@@ -9,7 +9,13 @@ namespace StompboxAPI
 {
     class NativeApi
     {
-        public const string STOMPBOX_LIB_NAME = "stompbox-capi";
+        public const string STOMPBOX_LIB_NAME = StompboxLibrary.BaselineName;
+
+        // Runs before the first import is called: from then on the resolver picks the build
+        static NativeApi()
+        {
+            NativeLibrary.SetDllImportResolver(typeof(NativeApi).Assembly, StompboxLibrary.Resolve);
+        }
 
         [DllImport(STOMPBOX_LIB_NAME)]
         public static extern uint GetStringVectorSize(IntPtr strVec);

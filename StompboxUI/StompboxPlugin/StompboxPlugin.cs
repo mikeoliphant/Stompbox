@@ -74,6 +74,8 @@ namespace Stompbox
 
             StompboxClient = new StompboxAPI.APIClient();
 
+            Debug("Engine: " + StompboxAPI.StompboxLibrary.LoadedLibrary);
+
             StompboxClient.MidiCallback = SendMidiCommand;
 
             StompboxClient.SendCommand("SetGlobalChain MasterChain MasterIn Chain Input Slot Amp Slot Tonestack Chain FxLoop Slot Cabinet Chain Output MasterChain MasterOut");

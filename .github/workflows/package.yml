@@ -116,15 +116,20 @@ jobs:
 
     - name: Engine
       # stompbox-capi (the plugin's and the standalone's engine) and, where JACK is found (Linux), stompbox-jack. The
-      # .NET projects take stompbox-capi from build/stompbox-capi (StompboxAPI.csproj).
+      # .NET projects take stompbox-capi from build/stompbox-capi (StompboxAPI.csproj). A second stompbox-capi, for AVX2
+      # and FMA, is built in build/avx2: they package it as stompbox-capi-avx2, and load it when the CPU has both.
       run: |
         if [ "$RUNNER_OS" = "Windows" ]; then
-          cmake -S . -B build -G "Visual Studio 18 2026" -A x64
+          options=(-G "Visual Studio 18 2026" -A x64)
         else
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          options=(-DCMAKE_BUILD_TYPE=Release)
         fi
 
+        cmake -S . -B build "${options[@]}"
         cmake --build build --config Release --parallel
+
+        cmake -S . -B build/avx2 "${options[@]}" -DUSE_NATIVE_ARCH=ON
+        cmake --build build/avx2 --config Release --target stompbox-capi --parallel
 
     - name: Plugin
       run: dotnet build StompboxUI/StompboxPlugin/StompboxPlugin.csproj -c Release -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true
@@ -163,6 +168,14 @@ jobs:
         fi
 
         cp Packaging/README.txt stage/
+
+        # Both engine builds, in the application and in each bundle: without the AVX2 one, the baseline would load
+        # everywhere and nothing would fail
+        for dir in stage/Stompbox/lib stage/clap/StompboxPlugin stage/vst3/StompboxPlugin.vst3/Contents/x86_64-*; do
+          for name in stompbox-capi stompbox-capi-avx2; do
+            [ -f "$dir/$name.dll" ] || [ -f "$dir/lib$name.so" ] || { echo "no $name in $dir"; ls "$dir"; exit 1; }
+          done
+        done
 
     # The licenses: Stompbox's and NeuralAudio's (the builds put them in licenses/), those of the NuGet packages the
     # applications and the plugin use (a new one is added here), the .NET runtime's (the applications are
