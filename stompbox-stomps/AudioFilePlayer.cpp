@@ -1,5 +1,11 @@
 #include "AudioFilePlayer.h"
 
+// The level knobs' taper: 0 is silent, 1 unity, 1.5 (their maximum) 3.4x
+static float LevelToGain(float level)
+{
+	return (float)(pow(10, level) - 1) / 9;
+}
+
 AudioFilePlayer::AudioFilePlayer(const FileType& fileType) :
 	fileLoader(fileType)
 {
@@ -38,6 +44,12 @@ AudioFilePlayer::AudioFilePlayer(const FileType& fileType) :
 	recordStateParam.DefaultValue = RECORD_STATE_IDLE;
 	recordStateParam.IsOutput = true;
 	recordStateParam.SuppressSave = true;
+
+	auto& recordLevelParam = AddParameter();
+	recordLevelParam.Name = "RecLevel";
+	recordLevelParam.SourceVariable = &recordLevel;
+	recordLevelParam.MaxValue = 1.5;
+	recordLevelParam.DefaultValue = recordLevel;
 }
 
 void AudioFilePlayer::SetParameterValue(StompBoxParameter& param, float value)
@@ -146,7 +158,8 @@ void AudioFilePlayer::compute(int count, float* input, float* output)
 	float* waveData = file->Reader.GetSamples();	// Mono: AudioFileChannels::Average
 	float* recordBuffer = file->RecordBuffer;
 
-	float linearLevel = (float)(pow(10, level) - 1) / 9;
+	float fileGain = LevelToGain(level);
+	float recordGain = LevelToGain(recordLevel);
 
 	size_t leftToRead = count;
 	size_t outputPos = 0;
@@ -162,11 +175,11 @@ void AudioFilePlayer::compute(int count, float* input, float* output)
 
 		for (size_t i = 0; i < toRead; i++)
 		{
-			output[outputPos] = input[outputPos] + (waveData[readPosition + i] * linearLevel);
+			output[outputPos] = input[outputPos] + (waveData[readPosition + i] * fileGain);
 
 			if (haveRecording)
 			{
-				output[outputPos] += recordBuffer[readPosition + i] * linearLevel;
+				output[outputPos] += recordBuffer[readPosition + i] * recordGain;
 			}
 
 			outputPos++;

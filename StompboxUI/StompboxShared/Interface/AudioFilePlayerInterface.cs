@@ -30,10 +30,17 @@ namespace Stompbox
 
             vStack.Children.Add(CreateFileControl(Plugin.Parameters[0]));
 
-            UIElement levelControl = CreateControl(Plugin.Parameters[1]);
-            levelControl.HorizontalAlignment = EHorizontalAlignment.Center;
+            // The file's level, and the recording's
+            HorizontalStack levelStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = 10 };
+            vStack.Children.Add(levelStack);
 
-            vStack.Children.Add(levelControl);
+            levelStack.Children.Add(CreateControl(Plugin.Parameters[1]));
+
+            PluginParameter recordLevel = Plugin.GetParameter("RecLevel");
+
+            // Not there when a remote is connected to an older engine
+            if (recordLevel != null)
+                levelStack.Children.Add(CreateControl(recordLevel));
 
             HorizontalStack controlStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Center, ChildSpacing = 2 };
             vStack.Children.Add(controlStack);

@@ -83,6 +83,7 @@ class AudioFilePlayer : public StompBox
 private:
 	float fileIndex = -1;
 	float level = 0.5;
+	float recordLevel = 1;	// A recording's playback level: 1 is as loud as it was played
 	float playing = 0;
 	float position = 0;
 	float recordState = RECORD_STATE_IDLE;	// Written by the audio thread only
