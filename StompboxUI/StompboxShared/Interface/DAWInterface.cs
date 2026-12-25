@@ -132,13 +132,13 @@ namespace Stompbox
             HorizontalStack chainsStack = new HorizontalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, ChildSpacing = ChainGap };
             vStack.Children.Add(chainsStack);
 
-            VerticalStack sideStack = new VerticalStack { ChildSpacing = vStack.ChildSpacing };
+            VerticalStack sideStack = new VerticalStack { VerticalAlignment = EVerticalAlignment.Top, ChildSpacing = vStack.ChildSpacing };
             chainsStack.Children.Add(sideStack);
 
             sideStack.Children.Add(tunerWrapper = new UIElementWrapper { HorizontalAlignment = EHorizontalAlignment.Stretch });
             sideStack.Children.Add(audioFilePlayerWrapper = new UIElementWrapper { HorizontalAlignment = EHorizontalAlignment.Stretch });
 
-            VerticalStack chainRows = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, ChildSpacing = vStack.ChildSpacing };
+            VerticalStack chainRows = new VerticalStack { HorizontalAlignment = EHorizontalAlignment.Stretch, VerticalAlignment = EVerticalAlignment.Top, ChildSpacing = vStack.ChildSpacing };
             chainsStack.Children.Add(chainRows);
 
             chainRows.Children.Add(inputChainDisplay = new PluginChainDisplay("Input", miniMode: false, PluginPicker) { HorizontalAlignment = EHorizontalAlignment.Left });

@@ -1276,6 +1276,9 @@ namespace Stompbox
 
                 TextBlock name = InfoText(parameter.Name, theme.Text);
 
+                // By the first line of a description with several
+                name.VerticalAlignment = EVerticalAlignment.Top;
+
                 names.Add(name);
                 row.Children.Add(name);
 

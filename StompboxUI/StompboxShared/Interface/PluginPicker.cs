@@ -276,6 +276,8 @@ namespace Stompbox
             {
                 Category = category;
 
+                // Its header lines up with those beside it, also when one has more rows
+                VerticalAlignment = EVerticalAlignment.Top;
                 ChildSpacing = 2;
 
                 Children.Add(new TextBlock(string.IsNullOrEmpty(category) ? "Other" : category)
