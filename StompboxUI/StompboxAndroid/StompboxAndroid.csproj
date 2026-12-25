@@ -21,9 +21,7 @@
     <AndroidPackageFormat>apk</AndroidPackageFormat>
   </PropertyGroup>
   <ItemGroup>
-    <!-- From source (the Dependencies/UILayout submodule) until a UILayout release has the Android target, which
-         Dependencies/Directory.Build.props turns on. Then: a PackageReference, as StompboxRemote's -->
-    <ProjectReference Include="..\..\Dependencies\UILayout\UILayout.OpenGL\UILayout.OpenGL.csproj" />
+    <PackageReference Include="UILayout.OpenGL" Version="$(UILayoutVersion)" />
     <PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

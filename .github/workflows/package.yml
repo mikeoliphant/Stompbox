@@ -383,8 +383,8 @@ jobs:
 
         rm -f "$RUNNER_TEMP/android.keystore"
 
-    # A tarball with the APK, its README and the licenses: Stompbox's (the build's licenses/), UILayout's (built from
-    # its submodule) and .NET for Android's (the runtime in the APK)
+    # A tarball with the APK, its README and the licenses: Stompbox's (the build's licenses/), UILayout's (from its
+    # package, the version the build restored) and .NET for Android's (the runtime in the APK)
     - name: Archive
       run: |
         apk=$(ls stage/*-Signed.apk)
@@ -400,7 +400,8 @@ jobs:
         cp LICENSE.md package/$folder/
         cp -r $out/licenses package/$folder/
         mkdir -p package/$folder/licenses/UILayout
-        cp Dependencies/UILayout/LICENSE Dependencies/UILayout/THIRD-PARTY-NOTICES.txt package/$folder/licenses/UILayout/
+        uilayout=$(ls -d ~/.nuget/packages/uilayout.opengl/*/ | sort -V | tail -1)
+        cp "$uilayout"LICENSE "$uilayout"THIRD-PARTY-NOTICES.txt package/$folder/licenses/UILayout/
 
         # .NET for Android and the .NET runtime it embeds: their packs (the SDK's packs folder or the NuGet cache),
         # newest version of each

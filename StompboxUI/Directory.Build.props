@@ -11,12 +11,11 @@
 	<!--
 		The AudioPlugSharp and UILayout packages Stompbox's projects build with (AudioPlugSharpBridge,
 		AudioPlugSharpUILayout, AudioPlugSharpStandalone; UILayout.OpenGL, UILayout.Skia, UILayout.ImageSheetProcessor),
-		in one place. UILayoutVersion is at least the one AudioPlugSharpUILayout depends on. StompboxAndroid builds
-		UILayout.OpenGL from the Dependencies/UILayout submodule instead, until a UILayout release has its Android target.
+		in one place. UILayoutVersion matches the one AudioPlugSharpUILayout depends on.
 	-->
 	<PropertyGroup>
-		<AudioPlugSharpVersion>0.9.0-preview.1</AudioPlugSharpVersion>
-		<UILayoutVersion>0.2.0-preview.2</UILayoutVersion>
+		<AudioPlugSharpVersion>0.9.0-preview.2</AudioPlugSharpVersion>
+		<UILayoutVersion>0.2.0-preview.3</UILayoutVersion>
 	</PropertyGroup>
 
 </Project>
