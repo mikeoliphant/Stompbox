@@ -16,6 +16,7 @@ namespace StompboxAPI
         TcpClient? client;
         NetworkStream? stream;
         Thread? runThread = null;
+        volatile bool stopped;
 
         public Action<String>? LineHandler { get; set; }
         public Action<String>? DebugAction { get; set; }
@@ -27,10 +28,11 @@ namespace StompboxAPI
         }
 
         /// <summary>
-        /// Connects (waiting up to 5 seconds). On success, the result callback is called from the reading thread once
-        /// it's ready for responses; on failure, it's called before this returns, with <see cref="LastError"/> saying why.
+        /// Connects, on a thread of its own (for up to 5 seconds), which then reads what the server sends. The result
+        /// callback is called on that thread: once it's ready for responses, or if it failed, with <see cref="LastError"/>
+        /// saying why. Not after a <see cref="Stop"/>.
         /// </summary>
-        public bool Start(string serverName, int port, Action<bool> resultCallback)
+        public void Start(string serverName, int port, Action<bool> resultCallback)
         {
             this.resultCallback = resultCallback;
 
@@ -39,9 +41,17 @@ namespace StompboxAPI
             TcpClient newClient = new TcpClient();
 
             client = newClient;
+            stopped = false;
 
             Debug("** Connecting to " + serverName + ":" + port);
 
+            // Background: it doesn't keep a closed app running
+            runThread = new Thread(() => Run(newClient, serverName, port)) { IsBackground = true };
+            runThread.Start();
+        }
+
+        void Run(TcpClient newClient, string serverName, int port)
+        {
             try
             {
                 if (!newClient.ConnectAsync(serverName, port).Wait(5000))
@@ -50,6 +60,13 @@ namespace StompboxAPI
             catch (Exception ex)
             {
                 LastError = ex.GetBaseException().Message;
+            }
+
+            if (stopped)
+            {
+                newClient.Close();
+
+                return;
             }
 
             if (!newClient.Connected)
@@ -61,9 +78,9 @@ namespace StompboxAPI
 
                 newClient.Close();
 
-                resultCallback(false);
+                resultCallback?.Invoke(false);
 
-                return false;
+                return;
             }
 
             NetworkStream newStream = newClient.GetStream();
@@ -75,10 +92,7 @@ namespace StompboxAPI
             Debug("** Connected!");
 
             // It calls the result callback
-            runThread = new Thread(() => RunServer(newClient, newStream));
-            runThread.Start();
-
-            return true;
+            RunServer(newClient, newStream);
         }
 
         void Debug(string debugStr)
@@ -89,6 +103,8 @@ namespace StompboxAPI
 
         public void Stop()
         {
+            stopped = true;
+
             client?.Close();
 
             if (runThread != null)

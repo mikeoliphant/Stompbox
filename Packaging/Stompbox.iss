@@ -1,5 +1,5 @@
 ; Stompbox's Windows installer (Inno Setup 6), built by the Package workflow, which passes:
-;   AppVersion  the version (StompboxPlugin.csproj's)
+;   AppVersion  the version (<Version> in StompboxUI/Directory.Build.props)
 ;   SourceDir   the assembled folder: the application in Stompbox\, the remote in StompboxRemote\, the plugin's bundles
 ;               in clap\ and vst3\
 ;   OutputDir   where the installer goes

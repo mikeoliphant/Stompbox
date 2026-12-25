@@ -2,12 +2,8 @@ using System;
 using Android.App;
 using Android.Content.PM;
 using Android.OS;
-using Android.Views;
-using Microsoft.Xna.Framework;
-using UILayout;
 using StompboxAPI;
-using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
+using UILayout;
 
 namespace Stompbox
 {
@@ -15,30 +11,29 @@ namespace Stompbox
         Label = "@string/app_name",
         MainLauncher = true,
         Icon = "@mipmap/ic_launcher",
+        Theme = "@android:style/Theme.Material.NoActionBar",
         AlwaysRetainTaskState = true,
         LaunchMode = LaunchMode.SingleInstance,
         ScreenOrientation = ScreenOrientation.FullUser,
-        ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize
+        ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize |
+            ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density | ConfigChanges.UiMode
     )]
 
-    public class StompboxActivity : AndroidGameActivity
+    public class StompboxActivity : Activity
     {
         // The width the mobile interface is laid out for, in layout units
         const float MobileInterfaceWidth = 480;
 
         public static StompboxActivity Instance { get; private set; }
 
-        View view;
+        LayoutView view;
         RemoteClient guitarClient;
-        MonoGameHost GameHost;
 
         protected override void OnCreate(Bundle bundle)
         {
             base.OnCreate(bundle);
 
             Instance = this;
-
-            //StompboxLayout.DAWMode = false;
 
             guitarClient = new RemoteClient();
 
@@ -54,16 +49,20 @@ namespace Stompbox
 
             layout.Scale = Math.Min(1, shortSide / MobileInterfaceWidth);
 
-            GameHost = new MonoGameHost(0, 0, fullscreen: true);
+            view = new LayoutView(this, layout) { KeepScreenOn = true };
 
-            GameHost.IsMouseVisible = true;
-
-            view = GameHost.Services.GetService(typeof(View)) as View;
-            view.KeepScreenOn = true;
+            view.SetFullscreen(true);
 
             SetContentView(view);
+        }
 
-            GameHost.StartGame(layout);
+        protected override void OnDestroy()
+        {
+            view?.Close();
+
+            guitarClient?.Disconnect();
+
+            base.OnDestroy();
         }
     }
 }

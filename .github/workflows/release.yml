@@ -4,8 +4,7 @@
 # GitHub release on the tag v<version>, with the packages attached and no notes. Write the notes and publish it on
 # GitHub.
 #
-# The version is the plugin project's (<Version> in StompboxUI/StompboxPlugin/StompboxPlugin.csproj): set it and commit
-# it before running this. Every assembly in the release gets it, the applications' too. The tag input is optional; if
+# The version is <Version> in StompboxUI/Directory.Build.props: set it and commit it before running this. Every assembly in the release gets it, the applications' too. The tag input is optional; if
 # given, it must be v<version>. A version with a suffix (0.3.0-beta.1) makes a pre-release.
 #
 # The tag is made on the commit the workflow runs on, and pushed only once every platform is built, so a failed run
@@ -54,7 +53,7 @@ jobs:
     - name: Check the version and the tag
       id: check
       run: |
-        version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' StompboxUI/StompboxPlugin/StompboxPlugin.csproj | head -n 1)
+        version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' StompboxUI/Directory.Build.props | head -n 1)
         if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
           echo "The project's version '$version' isn't like 0.3.0 (or 0.3.0-beta.1)."; exit 1
         fi

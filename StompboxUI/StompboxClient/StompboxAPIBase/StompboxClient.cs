@@ -81,6 +81,10 @@ namespace Stompbox
             PresetNames = new List<string>();
         }
 
+        /// <summary>
+        /// Connects to a server, without waiting for it. The callback is called on another thread, with whether it worked
+        /// (<see cref="ConnectError"/> says why not).
+        /// </summary>
         public virtual void Connect(string serverName, int port, Action<bool> connectCallback)
         {
         }

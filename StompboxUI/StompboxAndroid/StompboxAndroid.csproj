@@ -1,4 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The remote on Android: stompbox's mobile interface in UILayout's LayoutView (OpenGL ES), controlling a stompbox
+    running elsewhere over the network.
+  -->
   <PropertyGroup>
     <TargetFramework>net10.0-android</TargetFramework>
     <SupportedOSPlatformVersion>23.0</SupportedOSPlatformVersion>
@@ -6,9 +10,9 @@
     <!-- The app's identity on Android (the manifest's package, versionCode and versionName come from these): changing
          the ID makes another app -->
     <ApplicationId>com.mikeoliphant.StompboxAndroid</ApplicationId>
-    <!-- CI sets both from the release version (package.yml); Android refuses an install over a higher ApplicationVersion -->
+    <!-- CI sets ApplicationVersion from the release version (package.yml): Android refuses an install over a higher one -->
     <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DefineConstants>$(DefineConstants);STOMPBOXREMOTE;ANDROID</DefineConstants>
     <AndroidKeyStore>False</AndroidKeyStore>
@@ -17,27 +21,25 @@
     <AndroidPackageFormat>apk</AndroidPackageFormat>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.6.1" />
+    <!-- From source (the Dependencies/UILayout submodule) until a UILayout release has the Android target, which
+         Dependencies/Directory.Build.props turns on. Then: a PackageReference, as StompboxRemote's -->
+    <ProjectReference Include="..\..\Dependencies\UILayout\UILayout.OpenGL\UILayout.OpenGL.csproj" />
+    <PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\StompboxClient\StompboxRemoteClient\StompboxRemoteClient.csproj" />
   </ItemGroup>
-  <Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
-  <!-- UILayout from source (the Dependencies/UILayout submodule): it has no Android package -->
-  <Import Project="..\..\Dependencies\UILayout\UILayout\UILayout.projitems" Label="Shared" />
-  <Import Project="..\..\Dependencies\UILayout\UILayout.MonoGame.Shared\UILayout.MonoGame.Shared.projitems" Label="Shared" />
-  <Import Project="..\..\Dependencies\UILayout\UILayout.MonoGame.Game\UILayout.MonoGame.Game.projitems" Label="Shared" />
 
-  <!-- The images: UILayout's defaults (declared by its projitems) and Stompbox's, rendered into one set of sheets
-       embedded here as this assembly's (StompboxLayout sets Layout.ImageAssembly) -->
+  <!-- The images: UILayout's and Stompbox's, rendered into one set of sheets embedded here (StompboxLayout sets
+       Layout.ImageAssembly) -->
+  <PropertyGroup>
+    <ImageSheetIncludeReferences>true</ImageSheetIncludeReferences>
+  </PropertyGroup>
   <ItemGroup>
+    <!-- A project reference, as NuGet needs to see it to restore it (ImageSetProject is only seen once the package is) -->
     <ProjectReference Include="..\StompboxImages\StompboxImages.csproj" ReferenceOutputAssembly="false" Private="false"
       OutputItemType="ImageSetAssembly" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
   </ItemGroup>
-  <Import Project="..\..\Dependencies\UILayout\UILayout.DefaultTextures\UILayout.DefaultTextures.projitems" Label="Shared" />
-  <PropertyGroup>
-    <ImageSheetResourcePrefix>StompboxAndroid.Textures.</ImageSheetResourcePrefix>
-  </PropertyGroup>
-
+  <Import Project="..\StompboxShared\StompboxShared.projitems" Label="Shared" />
   <Import Project="..\StompboxMonoGame\StompboxMonoGame.projitems" Label="Shared" />
 </Project>

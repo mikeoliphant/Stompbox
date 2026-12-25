@@ -63,7 +63,7 @@ namespace MiniPlugins
             StompboxClient.UpdateUI();
         }
 
-        protected override MonoGameLayout CreateEditorLayout()
+        protected override GpuLayout CreateEditorLayout()
         {
             layout = new MiniPluginLayout();
 

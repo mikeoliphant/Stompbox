@@ -239,7 +239,7 @@ namespace Stompbox
         {
             UITheme theme = Layout.Current.Theme;
 
-            // The version this was built as (StompboxPlugin's <Version>, or CI's for every app it packages)
+            // The version this was built as (<Version> in Directory.Build.props, or CI's)
             Version version = typeof(AboutPopup).Assembly.GetName().Version ?? new Version(0, 0, 0);
 
             VerticalStack contents = new VerticalStack()

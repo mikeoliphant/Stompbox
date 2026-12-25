@@ -29,7 +29,7 @@ namespace Stompbox
             Contact = "contact@nostatic.org";
             PluginName = "stompbox";
             PluginCategory = "Fx";
-            // The project's <Version> (or the one CI builds with)
+            // <Version> in Directory.Build.props (or the one CI builds with)
             PluginVersion = typeof(StompboxPlugin).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
             LegacyPluginID = 0x43D53D93648B49CA;
@@ -107,7 +107,7 @@ namespace Stompbox
             StompboxClient.UpdateUI();
         }
 
-        protected override MonoGameLayout CreateEditorLayout()
+        protected override GpuLayout CreateEditorLayout()
         {
             layout = new StompboxLayout();
 

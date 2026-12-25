@@ -6,8 +6,6 @@
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
-		<!-- Stompbox's version: the release's (tag v<Version>), the plugin's, and every assembly's in a package -->
-		<Version>0.3.1</Version>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 		<AnalysisMode>AllDisabledByDefault</AnalysisMode>
@@ -16,7 +14,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<!-- AudioPlugSharp (through the bridge, which makes the DAW bundles and provides the one shared AudioPlugSharp.dll
-		     at run time) and its UILayout editor glue, which brings UILayout.MonoGame -->
+		     at run time) and its UILayout editor glue, which brings UILayout.OpenGL -->
 		<PackageReference Include="AudioPlugSharpBridge" Version="$(AudioPlugSharpVersion)" />
 		<PackageReference Include="AudioPlugSharpUILayout" Version="$(AudioPlugSharpVersion)" />
 		<PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />

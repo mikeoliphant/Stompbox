@@ -4,7 +4,7 @@ using Stompbox;
 
 namespace MiniPlugins
 {
-    public class MiniPluginLayout : MonoGameLayout
+    public class MiniPluginLayout : GpuLayout
     {
         public static MiniPluginLayout Instance { get; private set; }
 
@@ -18,13 +18,11 @@ namespace MiniPlugins
             StompboxTheme.Apply(Theme);
         }
 
-        public override void SetHost(MonoGameHost host)
+        public override void SetHost(GpuHost host)
         {
             base.SetHost(host);
 
             StompboxTheme.ApplyImages(this);
-
-            Host.InactiveSleepTime = TimeSpan.Zero;
 
             RootUIElement = new MiniPluginInterface();
         }

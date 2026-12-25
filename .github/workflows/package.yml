@@ -27,7 +27,7 @@ on:
   workflow_call:
     inputs:
       version:
-        description: "The version (default: StompboxPlugin.csproj's)"
+        description: "The version (default: StompboxUI/Directory.Build.props')"
         type: string
         required: false
       ref:
@@ -60,10 +60,10 @@ jobs:
       run: |
         version="$REQUESTED_VERSION"
         if [ -z "$version" ]; then
-          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' StompboxUI/StompboxPlugin/StompboxPlugin.csproj | head -n 1)
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' StompboxUI/Directory.Build.props | head -n 1)
         fi
 
-        [ -n "$version" ] || { echo "No <Version> in StompboxPlugin.csproj"; exit 1; }
+        [ -n "$version" ] || { echo "No <Version> in StompboxUI/Directory.Build.props"; exit 1; }
 
         echo "Version $version"
         echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -145,7 +145,7 @@ jobs:
         done
 
     - name: Assemble
-      # The bundles carry every platform's native libraries (MonoGame's): keep this platform's only
+      # The bundles carry every platform's native libraries (the file dialogs'): keep this platform's only
       run: |
         out=StompboxUI/StompboxPlugin/bin/Release/net10.0
         [ -d $out/clap/StompboxPlugin ] && [ -d $out/vst3/StompboxPlugin.vst3 ] || { echo "no plugin bundles in $out"; exit 1; }
@@ -177,6 +177,36 @@ jobs:
           done
         done
 
+    # Every native file in the package (the engine, stompbox-jack, the adapters, the .NET runtime, the NuGet packages'
+    # libraries) needs at most glibc 2.35, Ubuntu 22.04's: the floor the runner sets. A newer runner or library would
+    # raise it, and that should be a decision, not an accident.
+    - name: Linux glibc check
+      if: runner.os == 'Linux'
+      working-directory: stage
+      run: |
+        floor=2.35
+        failed=0
+        count=0
+
+        while IFS= read -r -d '' f; do
+          cmp -s -n 4 "$f" <(printf '\177ELF') || continue
+
+          max=$(objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -1 || true)
+          count=$((count + 1))
+
+          if [ -n "$max" ] && [ "$(printf '%s\n' "$max" $floor | sort -V | tail -1)" != "$floor" ]; then
+            echo "$f needs glibc $max (> $floor)"
+            failed=1
+          else
+            echo "$f: ok (glibc >= ${max:-none})"
+          fi
+        done < <(find . -type f -print0 | sort -z)
+
+        (( count )) || { echo "no native files"; exit 1; }
+        echo "$count native files"
+
+        exit $failed
+
     # The licenses: Stompbox's and NeuralAudio's (the builds put them in licenses/), those of the NuGet packages the
     # applications and the plugin use (a new one is added here), the .NET runtime's (the applications are
     # self-contained) and Stompbox's license.
@@ -198,7 +228,7 @@ jobs:
         }
 
         package_notices audioplugsharp AudioPlugSharp LICENSE THIRD-PARTY-NOTICES.txt
-        package_notices uilayout.monogame UILayout LICENSE THIRD-PARTY-NOTICES.txt
+        package_notices uilayout.opengl UILayout LICENSE THIRD-PARTY-NOTICES.txt
         package_notices audioiosharp AudioIOSharp LICENSE THIRD-PARTY-NOTICES.txt
         package_notices jacksharpcore JackSharpCore LICENSE
 
@@ -354,7 +384,7 @@ jobs:
         rm -f "$RUNNER_TEMP/android.keystore"
 
     # A tarball with the APK, its README and the licenses: Stompbox's (the build's licenses/), UILayout's (built from
-    # its submodule; its notices cover MonoGame's) and .NET for Android's (the runtime in the APK)
+    # its submodule) and .NET for Android's (the runtime in the APK)
     - name: Archive
       run: |
         apk=$(ls stage/*-Signed.apk)

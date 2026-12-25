@@ -1,15 +1,19 @@
 ﻿using System;
+using System.Threading;
 using UILayout;
 using StompboxAPI;
 
 namespace Stompbox
 {
-    public class StompboxLayout : MonoGameLayout
+    public class StompboxLayout : GpuLayout
     {
         public static StompboxLayout Instance { get; private set; }
 
         bool clientConnected = true;
         RemoteSettings remoteSettings;
+
+        // What came of connecting, from the client's thread, until Update takes it
+        Action connectResult;
 
         public StompboxLayout()
         {
@@ -21,13 +25,11 @@ namespace Stompbox
             StompboxTheme.Apply(Theme);
         }
 
-        public override void SetHost(MonoGameHost host)
+        public override void SetHost(GpuHost host)
         {
             base.SetHost(host);
 
             StompboxTheme.ApplyImages(this);
-
-            Host.InactiveSleepTime = TimeSpan.Zero;
 
             InputManager.AddMapping("StompMode", new KeyMapping(InputKey.D1));
             InputManager.AddMapping("Stomp1", new KeyMapping(InputKey.D2));
@@ -49,23 +51,31 @@ namespace Stompbox
 
         void Connect(string serverName, int port)
         {
-            StompboxClient.Instance.Connect(serverName, port, delegate (bool connected)
+            // It doesn't wait for the connection, and calls back on another thread
+            StompboxClient.Instance.Connect(serverName, port, connected =>
             {
-                if (connected)
-                {
-                    clientConnected = true;
+                string error = StompboxClient.Instance.ConnectError;
 
-                    // Saved once it works, so a mistyped server isn't kept
-                    remoteSettings.ServerName = serverName;
-                    remoteSettings.Port = port;
-
-                    remoteSettings.Save(StompboxClient.Instance);
-                }
-                else
-                {
-                    ShowConnectDialog(serverName, port.ToString(), "Couldn't connect to " + serverName + ":" + port + "\n" + StompboxClient.Instance.ConnectError);
-                }
+                Volatile.Write(ref connectResult, () => ConnectFinished(serverName, port, connected, error));
             });
+        }
+
+        void ConnectFinished(string serverName, int port, bool connected, string error)
+        {
+            if (!connected)
+            {
+                ShowConnectDialog(serverName, port.ToString(), "Couldn't connect to " + serverName + ":" + port + "\n" + error);
+
+                return;
+            }
+
+            clientConnected = true;
+
+            // Saved once it works, so a mistyped server isn't kept
+            remoteSettings.ServerName = serverName;
+            remoteSettings.Port = port;
+
+            remoteSettings.Save(StompboxClient.Instance);
         }
 
         /// <summary>
@@ -152,6 +162,8 @@ namespace Stompbox
             base.Update(secondsElapsed);
 
             (RootUIElement as InterfaceBase)?.UpdateInterface();
+
+            Interlocked.Exchange(ref connectResult, null)?.Invoke();
 
             if (StompboxClient.Instance.InClientMode)
             {

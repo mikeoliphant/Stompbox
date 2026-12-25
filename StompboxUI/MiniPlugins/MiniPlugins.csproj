@@ -15,7 +15,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- AudioPlugSharp's UILayout editor glue, which brings AudioPlugSharp and UILayout.MonoGame -->
+		<!-- AudioPlugSharp's UILayout editor glue, which brings AudioPlugSharp and UILayout.OpenGL -->
 		<PackageReference Include="AudioPlugSharpUILayout" Version="$(AudioPlugSharpVersion)" />
 		<PackageReference Include="UILayout.ImageSheetProcessor" Version="$(UILayoutVersion)" PrivateAssets="all" />
 	</ItemGroup>
